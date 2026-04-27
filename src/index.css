@@ -1,0 +1,114 @@
+@import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Scheherazade+New:wght@400;700&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-amiri: "Amiri", serif;
+  --font-scheherazade: "Scheherazade New", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  /* Heritage color palette */
+  --heritage-bg:        #fdf6e3;
+  --heritage-bg2:       #f5ede0;
+  --heritage-bg3:       #f0e6d3;
+  --heritage-gold:      #b8860b;
+  --heritage-gold-deep: #8B6914;
+  --heritage-gold-pale: #d4a017;
+  --heritage-gold-light:#f5d87e;
+  --heritage-dark:      #3d2b1f;
+  --heritage-mid:       #5c3d1e;
+  --heritage-text:      #2c1a0e;
+  --heritage-muted:     #8B6914;
+  --heritage-border:    #d4a017;
+  --heritage-border-soft: #e8d5a3;
+  --heritage-sidebar:   #2a1f14;
+  --heritage-sidebar2:  #3d2b1f;
+}
+
+/* Global heritage base */
+body {
+  background-color: var(--heritage-bg);
+  color: var(--heritage-text);
+  font-family: "Amiri", serif;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--heritage-bg2); }
+::-webkit-scrollbar-thumb { background: var(--heritage-gold-deep); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--heritage-gold); }
+
+/* Heritage card */
+.heritage-card {
+  background: var(--heritage-bg);
+  border: 1px solid var(--heritage-border-soft);
+  border-radius: 12px;
+  position: relative;
+}
+.heritage-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(184,134,11,0.04) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* Heritage section header */
+.heritage-section-header {
+  background: var(--heritage-dark);
+  color: var(--heritage-gold-light);
+  border-right: 6px solid var(--heritage-gold);
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-family: "Amiri", serif;
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+/* Gold divider */
+.gold-divider {
+  border: none;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--heritage-gold), transparent);
+  margin: 1rem 0;
+}
+
+/* Geometric pattern background (subtle) */
+.heritage-pattern-bg {
+  position: relative;
+}
+.heritage-pattern-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: 
+    radial-gradient(circle, rgba(184,134,11,0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+@layer base {
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #detailed-report-content, #detailed-report-content *,
+    .overview-report, .overview-report * {
+      visibility: visible;
+    }
+    #detailed-report-content, .overview-report {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      background: white !important;
+      padding: 0 !important;
+    }
+    .no-print {
+      display: none !important;
+    }
+  }
+}

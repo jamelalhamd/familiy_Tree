@@ -1,0 +1,161 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /trees/{treeId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields: uid, email, displayName, role, managedEntityId, isBlocked, selectedTreeIds, phone, whatsapp, createdAt
+    //
+    // Collection: tribes
+    // Fields: name, overview, sheikhs, sheikhName, status, submittedBy, createdAt, adminName, adminPhone, adminWhatsApp, adminEmail
+    //
+    // Collection: clans
+    // Fields: tribeId, name, sheikhName, status, submittedBy, createdAt
+    //
+    // Collection: branches
+    // Fields: clanId, name, sheikhName, leaderName, status, submittedBy, createdAt
+    //
+    // Collection: families
+    // Fields: branchId, name, status, submittedBy, createdAt
+    //
+    // Collection: individuals
+    // Fields: fullName, gender, dateOfBirth, placeOfBirth, residence, photo, bio, educationLevel, tribeId, clanId, branchId, familyId, fatherId, motherId, spouseId, grandfather1, grandfather2, status, isDeleted, submittedBy, createdAt, updatedAt, notes
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && 
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'global_admin') ||
+         (request.auth.token.email == "alsalamkulturzentrum@gmail.com"));
+    }
+
+    function isEntityAdmin(entityId) {
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.managedEntityId == entityId;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.role in ['global_admin', 'tribe_admin', 'clan_admin', 'branch_admin', 'family_admin', 'user'];
+    }
+
+    function isValidTribe(data) {
+      return data.keys().hasAll(['name', 'status', 'submittedBy']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.status in ['pending', 'approved', 'rejected'];
+    }
+
+    function isValidClan(data) {
+      return data.keys().hasAll(['tribeId', 'name', 'status', 'submittedBy']) &&
+             data.tribeId is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.status in ['pending', 'approved', 'rejected'];
+    }
+
+    function isValidBranch(data) {
+      return data.keys().hasAll(['clanId', 'name', 'status', 'submittedBy']) &&
+             data.clanId is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.status in ['pending', 'approved', 'rejected'];
+    }
+
+    function isValidFamily(data) {
+      return data.keys().hasAll(['branchId', 'name', 'status', 'submittedBy']) &&
+             data.branchId is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.status in ['pending', 'approved', 'rejected'];
+    }
+
+    function isValidIndividual(data) {
+      return data.keys().hasAll(['fullName', 'gender', 'status', 'submittedBy']) &&
+             data.fullName is string && data.fullName.size() > 0 &&
+             data.gender in ['male', 'female'] &&
+             data.status in ['pending', 'approved', 'rejected'];
+    }
+
+    function isValidTree(data) {
+      return data.keys().hasAll(['name', 'createdBy']) &&
+             data.name is string && data.name.size() > 0 &&
+             data.createdBy is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isOwner(userId) && isValidUser(incoming());
+      allow update: if isAdmin() || (isOwner(userId) && incoming().role == existing().role);
+    }
+
+    match /tribes/{id} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidTribe(incoming());
+      allow update, delete: if isAdmin();
+    }
+
+    match /clans/{id} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidClan(incoming());
+      allow update, delete: if isAdmin() || isEntityAdmin(existing().tribeId);
+    }
+
+    match /branches/{id} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidBranch(incoming());
+      allow update, delete: if isAdmin() || isEntityAdmin(existing().clanId);
+    }
+
+    match /families/{id} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidFamily(incoming());
+      allow update, delete: if isAdmin() || isEntityAdmin(existing().branchId);
+    }
+
+    match /individuals/{id} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidIndividual(incoming());
+      allow update: if isAdmin() || isEntityAdmin(existing().familyId) || (isSignedIn() && existing().submittedBy == request.auth.uid && incoming().status == 'pending');
+      allow delete: if isAdmin();
+    }
+
+    match /comments/{id} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin() || (isSignedIn() && existing().authorUid == request.auth.uid);
+    }
+
+    match /{path=**}/test/connection {
+      allow read: if true;
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Information about a user of the system.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["global_admin", "tribe_admin", "clan_admin", "branch_admin", "family_admin", "user"] },
+        "managedEntityId": { "type": "string", "description": "ID of the tribe/clan/branch/family this user manages" },
+        "isBlocked": { "type": "boolean" },
+        "selectedTreeIds": { "type": "array", "items": { "type": "string" } },
+        "phone": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Tribe": {
+      "title": "Tribe",
+      "description": "A tribe (القبيلة) in the hierarchy.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "number": { "type": "string" },
+        "overview": { "type": "string" },
+        "sheikhs": { "type": "array", "items": { "type": "string" } },
+        "sheikhName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "submittedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "adminName": { "type": "string" },
+        "adminPhone": { "type": "string" },
+        "adminWhatsApp": { "type": "string" },
+        "adminEmail": { "type": "string" }
+      },
+      "required": ["name", "status", "submittedBy"]
+    },
+    "Clan": {
+      "title": "Clan",
+      "description": "A clan (العشيرة) belonging to a tribe.",
+      "type": "object",
+      "properties": {
+        "tribeId": { "type": "string" },
+        "name": { "type": "string" },
+        "sheikhName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "submittedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tribeId", "name", "status", "submittedBy"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "A branch (الفخذ) belonging to a clan.",
+      "type": "object",
+      "properties": {
+        "clanId": { "type": "string" },
+        "name": { "type": "string" },
+        "sheikhName": { "type": "string" },
+        "leaderName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "submittedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clanId", "name", "status", "submittedBy"]
+    },
+    "Family": {
+      "title": "Family",
+      "description": "A family (العائلة) belonging to a branch.",
+      "type": "object",
+      "properties": {
+        "branchId": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "submittedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["branchId", "name", "status", "submittedBy"]
+    },
+    "Individual": {
+      "title": "Individual",
+      "description": "A person in the family tree.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "gender": { "type": "string", "enum": ["male", "female"] },
+        "dateOfBirth": { "type": "string", "format": "date" },
+        "placeOfBirth": { "type": "string" },
+        "residence": { "type": "string" },
+        "photo": { "type": "string" },
+        "bio": { "type": "string" },
+        "educationLevel": { "type": "string", "enum": ["طبيب", "مهندس", "جامعي", "معهد", "ثانوي", "إعدادي", "ابتدائي", "أمي"] },
+        "tribeId": { "type": "string" },
+        "clanId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "familyId": { "type": "string" },
+        "fatherId": { "type": "string" },
+        "motherId": { "type": "string" },
+        "spouseId": { "type": "string" },
+        "grandfather1": { "type": "string" },
+        "grandfather2": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "isDeleted": { "type": "boolean" },
+        "submittedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string" }
+      },
+      "required": ["fullName", "gender", "dateOfBirth", "educationLevel", "tribeId", "clanId", "branchId", "familyId", "status", "submittedBy"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A comment on an individual.",
+      "type": "object",
+      "properties": {
+        "individualId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "text": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["individualId", "authorUid", "text", "status"]
+    },
+    "Tree": {
+      "title": "Family Tree",
+      "description": "A family tree container.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "parentId": { "type": "string" }
+      },
+      "required": ["name", "createdBy"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "User profiles and roles."
+    },
+    "/tribes/{id}": {
+      "schema": "Tribe",
+      "description": "Tribes in the system."
+    },
+    "/clans/{id}": {
+      "schema": "Clan",
+      "description": "Clans belonging to tribes."
+    },
+    "/branches/{id}": {
+      "schema": "Branch",
+      "description": "Branches belonging to clans."
+    },
+    "/families/{id}": {
+      "schema": "Family",
+      "description": "Families belonging to branches."
+    },
+    "/individuals/{id}": {
+      "schema": "Individual",
+      "description": "Individuals in the family tree."
+    },
+    "/comments/{id}": {
+      "schema": "Comment",
+      "description": "Comments on individuals."
+    },
+    "/trees/{id}": {
+      "schema": "Tree",
+      "description": "Family tree definitions."
+    }
+  }
+}
