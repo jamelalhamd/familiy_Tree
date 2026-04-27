@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { collection, onSnapshot, query, where, db, auth, doc, updateDoc, getDoc, handleFirestoreError, OperationType, onAuthStateChanged } from '../firebase';
 import { Individual, FamilyTreeModel, UserProfile } from '../types';
-import { Search, ZoomIn, ZoomOut, Maximize2, TreePine, Filter, X, User, Briefcase, GraduationCap, Users, Plus, Minus, Download, FileImage, FileText, ArrowUpDown, ChevronDown, UserPlus } from 'lucide-react';
+import { Search, ZoomIn, ZoomOut, Maximize2, TreePine, Filter, X, User, Briefcase, GraduationCap, Users, Plus, Minus, Download, FileImage, FileText, ArrowUpDown, ChevronDown, UserPlus, Home, LayoutDashboard } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import Tippy from '@tippyjs/react';
@@ -293,6 +293,42 @@ export default function InteractiveTree() {
     scrollContainerRef.current.scrollTop = scrollTop - walkY;
   };
 
+  // Mouse-wheel zoom — must be a native listener (passive: false) so preventDefault works
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setZoomScale(prev => {
+        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        return Math.min(3, Math.max(0.08, prev * factor));
+      });
+    };
+    container.addEventListener('wheel', onWheel, { passive: false });
+    return () => container.removeEventListener('wheel', onWheel);
+  }, []);
+
+  // Reset zoom to 1 and scroll to root node (centered horizontally, top vertically)
+  const centerOnRoot = useCallback(() => {
+    setZoomScale(1);
+    requestAnimationFrame(() => {
+      const container = scrollContainerRef.current;
+      const content   = vtTreeContentRef.current;
+      if (!container || !content) return;
+
+      const firstNode = content.querySelector('.node-box');
+      if (firstNode) {
+        const nodeRect      = firstNode.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const scrollLeft    = container.scrollLeft + (nodeRect.left + nodeRect.width / 2) - (containerRect.left + containerRect.width / 2);
+        container.scrollTo({ top: 0, left: scrollLeft, behavior: 'smooth' });
+      } else {
+        const centerScrollLeft = Math.max(0, (content.scrollWidth - container.clientWidth) / 2);
+        container.scrollTo({ top: 0, left: centerScrollLeft, behavior: 'smooth' });
+      }
+    });
+  }, []);
+
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -524,31 +560,39 @@ export default function InteractiveTree() {
       try { await document.fonts.load('bold 60px Amiri'); } catch { /* fall back to serif */ }
       const nameFont = document.fonts.check('bold 60px Amiri') ? 'Amiri' : 'serif';
 
+      // Prune tree to only include what is currently expanded/visible in the UI
+      const pruneVisible = (nodes: VHierarchyNode[]): VHierarchyNode[] =>
+        nodes.map(n => ({
+          ...n,
+          children: expanded[n.id] ? pruneVisible(n.children) : [],
+        }));
+      const visibleRoots = pruneVisible(vtRootsToRender);
+
       // ── Layout constants ──────────────────────────────────────────────────
       const SCALE      = 2;
-      const HIER_W     = 290;
-      const HIER_H     = 150;
-      const IND_R      = 46;
-      const IND_W      = 250;
-      const IND_CARD_H = 115;
-      const IND_H      = IND_R * 2 + 24 + IND_CARD_H;
-      const H_GAP      = 80;
-      const V_GAP      = 150;
-      const PAD        = 110;
-      const TITLE_H    = currentTitle ? 140 : 50;
+      const HIER_W     = 340;
+      const HIER_H     = 165;
+      const IND_R      = 72;          // enlarged avatar radius
+      const IND_W      = 310;
+      const IND_CARD_H = 135;
+      const IND_H      = IND_R * 2 + 32 + IND_CARD_H;
+      const H_GAP      = 120;
+      const V_GAP      = 200;
+      const PAD        = 90;          // per-page padding (inside border)
+      const TITLE_H    = currentTitle ? 160 : 0;
+      const PAGE_CONTENT_H = 860;     // max tree content height per PDF page
 
       const nodeW = (n: VHierarchyNode) => n.type === 'individual' ? IND_W  : HIER_W;
       const nodeH = (n: VHierarchyNode) => n.type === 'individual' ? IND_H  : HIER_H;
 
-      // Subtree width
+      // ── Shared helpers ────────────────────────────────────────────────────
+      interface LN { node: VHierarchyNode; cx: number; cy: number; children: LN[]; }
+
       function subtreeW(n: VHierarchyNode): number {
         if (!n.children.length) return nodeW(n);
-        const childSum = n.children.reduce((s, c) => s + subtreeW(c), 0)
-                       + H_GAP * (n.children.length - 1);
-        return Math.max(nodeW(n), childSum);
+        const s = n.children.reduce((a, c) => a + subtreeW(c), 0) + H_GAP * (n.children.length - 1);
+        return Math.max(nodeW(n), s);
       }
-
-      interface LN { node: VHierarchyNode; cx: number; cy: number; children: LN[]; }
 
       function buildLayout(n: VHierarchyNode, left: number, y: number): LN {
         const sw = subtreeW(n);
@@ -556,16 +600,13 @@ export default function InteractiveTree() {
         if (n.children.length) {
           let cl = left;
           const childY = y + nodeH(n) + V_GAP;
-          for (const c of n.children) {
-            ln.children.push(buildLayout(c, cl, childY));
-            cl += subtreeW(c) + H_GAP;
-          }
+          for (const c of n.children) { ln.children.push(buildLayout(c, cl, childY)); cl += subtreeW(c) + H_GAP; }
         }
         return ln;
       }
 
       let totalW = 0;
-      const layouts: LN[] = vtRootsToRender.map(root => {
+      const layouts: LN[] = visibleRoots.map(root => {
         const ln = buildLayout(root, totalW, 0);
         totalW += subtreeW(root) + H_GAP;
         return ln;
@@ -577,232 +618,280 @@ export default function InteractiveTree() {
         return ln.children.length ? Math.max(b, ...ln.children.map(maxBottom)) : b;
       }
       const totalH = Math.max(...layouts.map(maxBottom));
+      const canvasW = totalW + PAD * 2;
 
-      const W = totalW + PAD * 2;
-      const H = totalH + PAD * 2 + TITLE_H;
-      const canvas = document.createElement('canvas');
-      canvas.width  = Math.round(W * SCALE);
-      canvas.height = Math.round(H * SCALE);
-      const ctx = canvas.getContext('2d')!;
-      ctx.scale(SCALE, SCALE);
+      // ── Pre-load photos ───────────────────────────────────────────────────
+      const photoMap = new Map<string, HTMLImageElement>();
+      const collectPhotos = (ln: LN) => {
+        const url = ln.node.type === 'individual' ? (ln.node.data?.photos?.[0] as string | undefined) : undefined;
+        if (url) photoMap.set(url, null as any);
+        for (const ch of ln.children) collectPhotos(ch);
+      };
+      for (const ln of layouts) collectPhotos(ln);
 
-      // Background
-      ctx.fillStyle = '#fdf6e3';
-      ctx.fillRect(0, 0, W, H);
+      await Promise.allSettled(Array.from(photoMap.keys()).map(url =>
+        new Promise<void>((res) => {
+          const img = new Image(); img.crossOrigin = 'anonymous';
+          img.onload  = () => { photoMap.set(url, img); res(); };
+          img.onerror = () => res();
+          img.src = url;
+        })
+      ));
 
-      // Subtle dot grid
-      ctx.fillStyle = 'rgba(184,134,11,0.10)';
-      for (let gx = 0; gx < W; gx += 36)
-        for (let gy = 0; gy < H; gy += 36)
-          { ctx.beginPath(); ctx.arc(gx, gy, 1.2, 0, Math.PI * 2); ctx.fill(); }
+      // (PAGE_CONTENT_H retained for future use but pagination is disabled — full tree fits one page)
 
-      // Border frame
-      ctx.strokeStyle = 'rgba(184,134,11,0.30)';
-      ctx.lineWidth   = 6;
-      ctx.strokeRect(18, 18, W - 36, H - 36);
-      ctx.strokeStyle = 'rgba(184,134,11,0.12)';
-      ctx.lineWidth   = 2;
-      ctx.strokeRect(26, 26, W - 52, H - 52);
+      // ── Canvas factory ────────────────────────────────────────────────────
+      const makeCanvas = (w: number, h: number) => {
+        const c = document.createElement('canvas');
+        c.width = Math.round(w * SCALE); c.height = Math.round(h * SCALE);
+        const cx = c.getContext('2d')!; cx.scale(SCALE, SCALE);
+        return { c, cx };
+      };
 
-      // Title
-      if (currentTitle) {
+      // ── Background ────────────────────────────────────────────────────────
+      const drawBg = (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+        const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) * 0.65);
+        g.addColorStop(0,   '#fffef7');
+        g.addColorStop(0.5, '#fdf6e3');
+        g.addColorStop(1,   '#f4e5c2');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // Diagonal linen texture
         ctx.save();
-        ctx.font      = `bold 64px ${nameFont}`;
-        ctx.fillStyle = '#432818';
-        ctx.textAlign = 'center';
-        ctx.direction = 'rtl';
-        ctx.fillText(currentTitle, W / 2, PAD + 70);
-        ctx.fillStyle   = '#b8860b';
-        ctx.globalAlpha = 0.55;
-        ctx.fillRect(W / 2 - 220, PAD + 90, 440, 5);
-        ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(184,134,11,0.035)'; ctx.lineWidth = 1;
+        for (let d = -H; d < W + H; d += 24) {
+          ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + H, H); ctx.stroke();
+        }
         ctx.restore();
-      }
+      };
 
-      const OX = PAD;
-      const OY = PAD + TITLE_H;
-
-      function rRect(x: number, y: number, w: number, h: number, r: number) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + w - r, y);
-        ctx.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
-        ctx.lineTo(x + w, y + h - r);
-        ctx.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
-        ctx.lineTo(x + r, y + h);
-        ctx.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
-        ctx.lineTo(x, y + r);
-        ctx.arc(x + r, y + r, r, Math.PI, 3 * Math.PI / 2);
-        ctx.closePath();
-      }
-
-      // Draw connector lines (behind nodes)
-      function drawLines(ln: LN) {
-        if (!ln.children.length) return;
-        const px   = ln.cx + OX;
-        const pBot = ln.cy + OY + nodeH(ln.node);
-        const midY = pBot + V_GAP / 2;
-
-        ctx.strokeStyle = '#2563eb';
-        ctx.lineWidth   = 5;
-        ctx.lineCap     = 'round';
-        ctx.lineJoin    = 'round';
-
-        ctx.beginPath(); ctx.moveTo(px, pBot); ctx.lineTo(px, midY); ctx.stroke();
-
-        if (ln.children.length > 1) {
-          const lx = ln.children[0].cx + OX;
-          const rx = ln.children[ln.children.length - 1].cx + OX;
-          ctx.beginPath(); ctx.moveTo(lx, midY); ctx.lineTo(rx, midY); ctx.stroke();
-        }
-
-        for (const ch of ln.children) {
-          ctx.beginPath(); ctx.moveTo(ch.cx + OX, midY); ctx.lineTo(ch.cx + OX, ch.cy + OY); ctx.stroke();
-          drawLines(ch);
-        }
-      }
-
-      // Draw node boxes
-      function drawNode(ln: LN) {
-        const n  = ln.node;
-        const cx = ln.cx + OX;
-        const cy = ln.cy + OY;
-        ctx.save();
-
-        if (n.type !== 'individual') {
-          // Hierarchy card
-          const bx = cx - HIER_W / 2;
-          ctx.shadowColor   = 'rgba(0,0,0,0.40)';
-          ctx.shadowBlur    = 20;
-          ctx.shadowOffsetY = 9;
-          rRect(bx, cy, HIER_W, HIER_H, 24);
-          ctx.fillStyle = '#1a2332';
-          ctx.fill();
-          ctx.shadowColor   = 'transparent';
-          ctx.shadowBlur    = 0;
-          ctx.shadowOffsetY = 0;
-          ctx.strokeStyle   = '#2d3a4f';
-          ctx.lineWidth     = 2;
-          ctx.stroke();
-
-          // Gold top bar
-          ctx.fillStyle   = '#b8860b';
-          ctx.globalAlpha = 0.65;
-          rRect(bx, cy, HIER_W, 5, 4);
-          ctx.fill();
-          ctx.globalAlpha = 1;
-
-          // Name
-          ctx.font      = `bold 50px ${nameFont}`;
-          ctx.fillStyle = '#ffffff';
-          ctx.textAlign = 'center';
-          ctx.direction = 'rtl';
-          const nm = n.name.length > 13 ? n.name.slice(0, 12) + '…' : n.name;
-          ctx.fillText(nm, cx, cy + 89);
-
-          // Type badge
-          ctx.font      = 'bold 13px sans-serif';
-          ctx.fillStyle = '#b8860b';
-          const lbl = n.type === 'tribe'  ? 'قبيلة'
-                    : n.type === 'clan'   ? 'عشيرة'
-                    : n.type === 'branch' ? 'فخذ' : 'عائلة';
-          ctx.fillText(lbl, cx, cy + 128);
-
-        } else {
-          // Individual: circle avatar + card
-          const isFemale  = n.data?.gender === 'female';
-          const ringColor = isFemale ? '#fb7185' : '#818cf8';
-          const cardColor = isFemale ? '#f43f5e' : '#1e293b';
-          const circleCY  = cy + IND_R;
-          const cardY     = cy + IND_R * 2 + 24;
-          const cardX     = cx - IND_W / 2;
-
-          // Circle
-          ctx.shadowColor   = 'rgba(0,0,0,0.22)';
-          ctx.shadowBlur    = 14;
-          ctx.shadowOffsetY = 5;
+      // ── Ornamental border ─────────────────────────────────────────────────
+      const drawBorder = (ctx: CanvasRenderingContext2D, W: number, H: number, pg: number, total: number) => {
+        const dd = (dx: number, dy: number, sz: number) => {
           ctx.beginPath();
-          ctx.arc(cx, circleCY, IND_R, 0, Math.PI * 2);
-          ctx.fillStyle = '#f0f0f0';
-          ctx.fill();
-          ctx.shadowColor   = 'transparent';
-          ctx.shadowBlur    = 0;
-          ctx.shadowOffsetY = 0;
-          ctx.strokeStyle   = ringColor;
-          ctx.lineWidth     = 4;
+          ctx.moveTo(dx, dy - sz); ctx.lineTo(dx + sz, dy);
+          ctx.lineTo(dx, dy + sz); ctx.lineTo(dx - sz, dy);
+          ctx.closePath(); ctx.fill();
+        };
+        // Frame lines
+        ctx.strokeStyle = '#b8860b';    ctx.lineWidth = 5;   ctx.strokeRect(8,  8,  W - 16, H - 16);
+        ctx.strokeStyle = 'rgba(184,134,11,0.55)'; ctx.lineWidth = 1.5; ctx.strokeRect(17, 17, W - 34, H - 34);
+        ctx.strokeStyle = 'rgba(184,134,11,0.28)'; ctx.lineWidth = 1;   ctx.strokeRect(24, 24, W - 48, H - 48);
+        ctx.strokeStyle = 'rgba(184,134,11,0.15)'; ctx.lineWidth = 1;   ctx.strokeRect(32, 32, W - 64, H - 64);
+
+        // Corner ornaments
+        ctx.fillStyle = '#b8860b';
+        [[17,17],[W-17,17],[W-17,H-17],[17,H-17]].forEach(([x,y]) => dd(x, y, 14));
+        ctx.fillStyle = '#fdf6e3';
+        [[17,17],[W-17,17],[W-17,H-17],[17,H-17]].forEach(([x,y]) => dd(x, y, 7));
+        ctx.fillStyle = '#b8860b';
+        [[17,17],[W-17,17],[W-17,H-17],[17,H-17]].forEach(([x,y]) => dd(x, y, 4));
+
+        // Edge diamond chain — top & bottom
+        ctx.fillStyle = 'rgba(184,134,11,0.40)';
+        for (let ex = 52; ex < W - 42; ex += 42) { dd(ex, 17, 4); dd(ex, H - 17, 4); }
+        for (let ey = 52; ey < H - 42; ey += 42) { dd(17, ey, 4); dd(W - 17, ey, 4); }
+
+        // Decorative corner scrolls (quarter-arc lines)
+        const scrollLen = 40;
+        ctx.strokeStyle = 'rgba(184,134,11,0.45)'; ctx.lineWidth = 1.5;
+        [[36,36],[W-36,36],[W-36,H-36],[36,H-36]].forEach(([x,y],i) => {
+          const sx = i % 2 === 0 ? 1 : -1;
+          const sy = i < 2 ? 1 : -1;
+          ctx.beginPath();
+          ctx.moveTo(x + sx * scrollLen, y);
+          ctx.quadraticCurveTo(x, y, x, y + sy * scrollLen);
           ctx.stroke();
+        });
 
-          // Person silhouette
-          ctx.fillStyle   = ringColor;
-          ctx.globalAlpha = 0.42;
-          ctx.beginPath(); ctx.arc(cx, circleCY - 13, 14, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(cx, circleCY + 16, 19, 15, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.globalAlpha = 1;
-
-          // Card
-          ctx.shadowColor   = 'rgba(0,0,0,0.30)';
-          ctx.shadowBlur    = 16;
-          ctx.shadowOffsetY = 7;
-          rRect(cardX, cardY, IND_W, IND_CARD_H, 20);
-          ctx.fillStyle = cardColor;
-          ctx.fill();
-          ctx.shadowColor   = 'transparent';
-          ctx.shadowBlur    = 0;
-          ctx.shadowOffsetY = 0;
-
-          // Gold top bar on card
-          ctx.fillStyle   = '#b8860b';
-          ctx.globalAlpha = 0.45;
-          rRect(cardX, cardY, IND_W, 4, 3);
-          ctx.fill();
-          ctx.globalAlpha = 1;
-
-          // Name (first two words)
-          const raw = n.name.split(' ').slice(0, 2).join(' ');
-          const dn  = raw.length > 15 ? raw.slice(0, 14) + '…' : raw;
-          ctx.font      = `bold 38px ${nameFont}`;
-          ctx.fillStyle = '#ffffff';
-          ctx.textAlign = 'center';
-          ctx.direction = 'rtl';
-          ctx.fillText(dn, cx, cardY + 60);
-
-          if (n.data?.profession) {
-            ctx.font      = '500 13px sans-serif';
-            ctx.fillStyle = 'rgba(255,255,255,0.72)';
-            ctx.fillText((n.data.profession as string).slice(0, 22), cx, cardY + 90);
-          }
+        // Page indicator
+        if (total > 1) {
+          ctx.font = 'bold 13px sans-serif'; ctx.fillStyle = 'rgba(184,134,11,0.65)'; ctx.textAlign = 'center';
+          ctx.fillText(`${pg} / ${total}`, W / 2, H - 12);
         }
+      };
 
-        ctx.restore();
-        for (const ch of ln.children) drawNode(ch);
-      }
+      // ── Rounded rect ──────────────────────────────────────────────────────
+      const rr = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+        ctx.arc(x + w - r, y + r, r, -Math.PI/2, 0);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.arc(x + w - r, y + h - r, r, 0, Math.PI/2);
+        ctx.lineTo(x + r, y + h);
+        ctx.arc(x + r, y + h - r, r, Math.PI/2, Math.PI);
+        ctx.lineTo(x, y + r);
+        ctx.arc(x + r, y + r, r, Math.PI, 3*Math.PI/2);
+        ctx.closePath();
+      };
 
-      for (const ln of layouts) drawLines(ln);
-      for (const ln of layouts) drawNode(ln);
+      // ── Tree section renderer ─────────────────────────────────────────────
+      const renderTree = (
+        ctx: CanvasRenderingContext2D,
+        OX: number, OY: number,
+        clipTop: number, clipBot: number,
+      ) => {
+        // Lines pass-through (canvas clips naturally at edges)
+        const drawLines = (ln: LN) => {
+          if (!ln.children.length) return;
+          const px   = ln.cx + OX;
+          const pBot = ln.cy + OY + nodeH(ln.node);
+          const midY = pBot + V_GAP / 2;
+          ctx.strokeStyle = '#3b6fd4'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(px, pBot); ctx.lineTo(px, midY); ctx.stroke();
+          if (ln.children.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(ln.children[0].cx + OX, midY);
+            ctx.lineTo(ln.children[ln.children.length-1].cx + OX, midY);
+            ctx.stroke();
+          }
+          for (const ch of ln.children) {
+            ctx.beginPath(); ctx.moveTo(ch.cx + OX, midY); ctx.lineTo(ch.cx + OX, ch.cy + OY); ctx.stroke();
+            drawLines(ch);
+          }
+        };
 
-      // Export
+        const drawNode = (ln: LN) => {
+          const n  = ln.node;
+          const cx = ln.cx + OX;
+          const cy = ln.cy + OY;
+          // Skip nodes entirely outside this page's clip
+          if (cy + nodeH(n) < clipTop || cy > clipBot) { for (const ch of ln.children) drawNode(ch); return; }
+          ctx.save();
+
+          if (n.type !== 'individual') {
+            const bx = cx - HIER_W / 2;
+            ctx.shadowColor = 'rgba(0,0,0,0.38)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 9;
+            rr(ctx, bx, cy, HIER_W, HIER_H, 24); ctx.fillStyle = '#1a2332'; ctx.fill();
+            ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+            ctx.strokeStyle = '#2d3a4f'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#b8860b'; ctx.globalAlpha = 0.65;
+            rr(ctx, bx, cy, HIER_W, 5, 4); ctx.fill(); ctx.globalAlpha = 1;
+            const nm0 = n.name.split(' ')[0];
+            ctx.font = `bold 54px ${nameFont}`; ctx.fillStyle = '#fff';
+            ctx.textAlign = 'center'; ctx.direction = 'rtl';
+            ctx.fillText(nm0.length > 12 ? nm0.slice(0,11)+'…' : nm0, cx, cy + HIER_H/2 + 20);
+
+          } else {
+            const isFemale  = n.data?.gender === 'female';
+            const ringColor = isFemale ? '#fb7185' : '#818cf8';
+            const cardColor = isFemale ? '#f43f5e' : '#1e293b';
+            const circleCY  = cy + IND_R;
+            const cardY     = cy + IND_R * 2 + 32;
+            const cardX     = cx - IND_W / 2;
+
+            // Avatar circle with photo
+            ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 7;
+            ctx.beginPath(); ctx.arc(cx, circleCY, IND_R + 4, 0, Math.PI*2);
+            ctx.fillStyle = '#fff'; ctx.fill();
+            ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+            // Colored ring
+            ctx.beginPath(); ctx.arc(cx, circleCY, IND_R + 4, 0, Math.PI*2);
+            ctx.strokeStyle = ringColor; ctx.lineWidth = 5; ctx.stroke();
+            // Inner ring accent
+            ctx.beginPath(); ctx.arc(cx, circleCY, IND_R + 1, 0, Math.PI*2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+
+            // Clip and draw photo or silhouette
+            ctx.save();
+            ctx.beginPath(); ctx.arc(cx, circleCY, IND_R - 2, 0, Math.PI*2); ctx.clip();
+            const photoUrl = n.data?.photos?.[0] as string | undefined;
+            const img = photoUrl ? photoMap.get(photoUrl) : undefined;
+            if (img) {
+              const d = (IND_R - 2) * 2;
+              // Cover-fit: scale so the shorter dimension fills the circle
+              const aspect = img.naturalWidth / img.naturalHeight;
+              let sw = d, sh = d;
+              if (aspect > 1) { sw = d * aspect; } else { sh = d / aspect; }
+              ctx.drawImage(img, cx - sw/2, circleCY - sh/2, sw, sh);
+            } else {
+              ctx.fillStyle = '#e5e7eb'; ctx.fillRect(cx - IND_R, circleCY - IND_R, IND_R*2, IND_R*2);
+              ctx.fillStyle = ringColor; ctx.globalAlpha = 0.45;
+              ctx.beginPath(); ctx.arc(cx, circleCY - 22, 24, 0, Math.PI*2); ctx.fill();
+              ctx.beginPath(); ctx.ellipse(cx, circleCY + 30, 34, 26, 0, 0, Math.PI*2); ctx.fill();
+              ctx.globalAlpha = 1;
+            }
+            ctx.restore();
+
+            // Card
+            ctx.shadowColor = 'rgba(0,0,0,0.32)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7;
+            rr(ctx, cardX, cardY, IND_W, IND_CARD_H, 20); ctx.fillStyle = cardColor; ctx.fill();
+            ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+            ctx.fillStyle = '#b8860b'; ctx.globalAlpha = 0.45;
+            rr(ctx, cardX, cardY, IND_W, 4, 3); ctx.fill(); ctx.globalAlpha = 1;
+
+            const fn0 = n.name.split(' ')[0];
+            ctx.font = `bold 42px ${nameFont}`; ctx.fillStyle = '#fff';
+            ctx.textAlign = 'center'; ctx.direction = 'rtl';
+            ctx.fillText(fn0.length > 12 ? fn0.slice(0,11)+'…' : fn0, cx, cardY + IND_CARD_H/2 + 16);
+            if (n.data?.profession) {
+              ctx.font = '500 14px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.70)';
+              ctx.fillText((n.data.profession as string).slice(0, 22), cx, cardY + IND_CARD_H/2 + 44);
+            }
+          }
+          ctx.restore();
+          for (const ch of ln.children) drawNode(ch);
+        };
+
+        for (const ln of layouts) drawLines(ln);
+        for (const ln of layouts) drawNode(ln);
+      };
+
+      // ── Export ────────────────────────────────────────────────────────────
       const dateStr  = new Date().toISOString().split('T')[0];
       const slug     = (currentTitle || 'family-tree').replace(/\s+/g, '-');
       const filename = `${slug}-${dateStr}`;
-      
+      const mmPerPx  = 25.4 / 96;
+
+      const drawTitle = (ctx: CanvasRenderingContext2D, W: number, baseY: number) => {
+        if (!currentTitle) return;
+        ctx.save();
+        ctx.font = `bold 64px ${nameFont}`; ctx.fillStyle = '#432818';
+        ctx.textAlign = 'center'; ctx.direction = 'rtl';
+        ctx.fillText(currentTitle, W / 2, baseY + 72);
+        ctx.fillStyle = '#b8860b'; ctx.globalAlpha = 0.55;
+        ctx.fillRect(W/2 - 240, baseY + 92, 480, 5);
+        ctx.globalAlpha = 1; ctx.restore();
+      };
 
       if (format === 'png') {
+        const H = totalH + PAD * 2 + TITLE_H;
+        const { c, cx } = makeCanvas(canvasW, H);
+        drawBg(cx, canvasW, H);
+        drawBorder(cx, canvasW, H, 1, 1);
+        drawTitle(cx, canvasW, PAD);
+        renderTree(cx, PAD, PAD + TITLE_H, -Infinity, Infinity);
         const a = document.createElement('a');
-        a.href     = canvas.toDataURL('image/png');
-        a.download = `${filename}.png`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        a.href = c.toDataURL('image/png'); a.download = `${filename}.png`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+
       } else {
-        const mmPerPx = 25.4 / 96;
-        const pdfW   = W * mmPerPx;
-        const pdfH   = H * mmPerPx;
-        const pdf    = new jsPDF({
-          orientation: pdfW > pdfH ? 'landscape' : 'portrait',
-          unit: 'mm',
-          format: [pdfW, pdfH],
-        });
-        pdf.addImage(canvas.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, pdfW, pdfH);
+        // Render the full tree onto one canvas, then scale it to fit A3 landscape (one page).
+        const fullH = totalH + PAD * 2 + TITLE_H;
+        const { c: fullCanvas, cx: fCtx } = makeCanvas(canvasW, fullH);
+        drawBg(fCtx, canvasW, fullH);
+        drawBorder(fCtx, canvasW, fullH, 1, 1);
+        drawTitle(fCtx, canvasW, PAD);
+        renderTree(fCtx, PAD, PAD + TITLE_H, -Infinity, Infinity);
+
+        // A3 landscape in mm — gives ≈ 2× more area than A4
+        const PAGE_W_MM = 420;
+        const PAGE_H_MM = 297;
+        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' });
+
+        // Scale the image to fill the page while keeping aspect ratio
+        const treeAspect = canvasW / fullH;
+        const pageAspect = PAGE_W_MM / PAGE_H_MM;
+        let imgW = PAGE_W_MM;
+        let imgH = PAGE_H_MM;
+        if (treeAspect > pageAspect) {
+          imgH = PAGE_W_MM / treeAspect;   // wide tree → fit width, letterbox height
+        } else {
+          imgW = PAGE_H_MM * treeAspect;   // tall tree → fit height, pillarbox width
+        }
+        const offX = (PAGE_W_MM - imgW) / 2;
+        const offY = (PAGE_H_MM - imgH) / 2;
+
+        pdf.addImage(fullCanvas.toDataURL('image/jpeg', 0.93), 'JPEG', offX, offY, imgW, imgH);
         pdf.save(`${filename}.pdf`);
       }
 
@@ -812,7 +901,7 @@ export default function InteractiveTree() {
     } finally {
       setIsExporting(false);
     }
-  }, [vtRootsToRender, currentTitle]);
+  }, [vtRootsToRender, currentTitle, expanded]);
 
   const stats = useMemo(() => {
      const counts = { doctors: 0, engineers: 0, grads: 0, uni: 0, high: 0, illiterate: 0 };
@@ -1100,10 +1189,32 @@ export default function InteractiveTree() {
            </div>
 
            {/* Zoom UI */}
-           <div className="absolute bottom-10 left-10 flex flex-col gap-3 z-[60]">
-             <button onClick={() => setZoomScale(s => Math.min(2, s + 0.1))} className="w-12 h-12 bg-white/90 backdrop-blur rounded-2xl flex items-center justify-center text-[#171717] font-black text-xl hover:bg-white" style={{ boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)' }}>+</button>
-             <button onClick={() => setZoomScale(s => Math.max(0.2, s - 0.1))} className="w-12 h-12 bg-white/90 backdrop-blur rounded-2xl flex items-center justify-center text-[#171717] font-black text-xl hover:bg-white" style={{ boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)' }}>-</button>
-             <button onClick={() => setZoomScale(1)} className="w-12 h-12 bg-white/90 backdrop-blur rounded-2xl flex items-center justify-center text-[#b8860b] hover:bg-white" style={{ boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)' }}><Maximize2 size={20} /></button>
+           <div className="absolute bottom-10 left-10 flex flex-col gap-2 z-[60]">
+             <button
+               onClick={() => setZoomScale(s => Math.min(3, +(s * 1.12).toFixed(3)))}
+               title="تكبير"
+               className="w-12 h-12 bg-white/90 backdrop-blur rounded-2xl flex items-center justify-center text-[#171717] font-black text-xl hover:bg-white active:scale-95 transition-transform"
+               style={{ boxShadow: '0 4px 14px rgba(0,0,0,0.12)' }}>+</button>
+             <button
+               onClick={() => setZoomScale(s => Math.max(0.08, +(s / 1.12).toFixed(3)))}
+               title="تصغير"
+               className="w-12 h-12 bg-white/90 backdrop-blur rounded-2xl flex items-center justify-center text-[#171717] font-black text-xl hover:bg-white active:scale-95 transition-transform"
+               style={{ boxShadow: '0 4px 14px rgba(0,0,0,0.12)' }}>−</button>
+             <button
+               onClick={() => setZoomScale(1)}
+               title="إعادة الحجم الأصلي"
+               className="w-12 h-12 bg-white/90 backdrop-blur rounded-2xl flex items-center justify-center text-[#b8860b] hover:bg-white active:scale-95 transition-transform"
+               style={{ boxShadow: '0 4px 14px rgba(0,0,0,0.12)' }}><Maximize2 size={18} /></button>
+             <button
+               onClick={centerOnRoot}
+               title="العودة إلى بداية الشجرة"
+               className="w-12 h-12 bg-[#432818] text-white rounded-2xl flex items-center justify-center hover:bg-[#5a3a2a] active:scale-95 transition-transform"
+               style={{ boxShadow: '0 4px 14px rgba(67,40,24,0.35)' }}><Home size={18} /></button>
+             <button
+               onClick={() => navigate('/')}
+               title="الرئيسية"
+               className="w-12 h-12 bg-[#432818] text-white rounded-2xl flex items-center justify-center hover:bg-[#5a3a2a] active:scale-95 transition-transform"
+               style={{ boxShadow: '0 4px 14px rgba(67,40,24,0.35)' }}><LayoutDashboard size={18} /></button>
            </div>
         </div>
 

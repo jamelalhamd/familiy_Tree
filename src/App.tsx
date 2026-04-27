@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import { auth, db, googleProvider, signInWithPopup, signOut, onAuthStateChanged, doc, getDoc, setDoc, serverTimestamp, User, testConnection } from './firebase';
 import { UserProfile } from './types';
-import { LayoutDashboard, Users, UserPlus, ShieldCheck, LogOut, LogIn, Menu, X, TreePine, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Users, UserPlus, ShieldCheck, LogOut, LogIn, Menu, X, TreePine, ChevronRight, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import InteractiveTree from './components/InteractiveTree';
 import TreeManagement from './components/TreeManagement';
@@ -16,6 +16,7 @@ import HierarchyView from './components/HierarchyView';
 import HierarchyEntityDetails from './components/HierarchyEntityDetails';
 import Dashboard from './components/Dashboard';
 import Auth from './components/Auth';
+import Contact from './components/Contact';
 
 function NavLink({ to, icon, label, onClick }: { to: string; icon: React.ReactNode; label: string; onClick: () => void }) {
   const location = useLocation();
@@ -150,6 +151,7 @@ export default function App() {
               <NavLink to="/interactive" icon={<TreePine size={20} />} label="الشجرة التفاعلية" onClick={() => setIsMenuOpen(false)} />
               <NavLink to="/hierarchy" icon={<TreePine size={20} />} label="إدارة القبائل" onClick={() => setIsMenuOpen(false)} />
               <NavLink to="/add" icon={<UserPlus size={20} />} label="إضافة فرد" onClick={() => setIsMenuOpen(false)} />
+              <NavLink to="/contact" icon={<MessageSquare size={20} />} label="تواصل معنا" onClick={() => setIsMenuOpen(false)} />
               {isAdmin && (
                 <>
                   <NavLink to="/admin" icon={<ShieldCheck size={20} />} label="مراجعة البيانات" onClick={() => setIsMenuOpen(false)} />
@@ -213,6 +215,7 @@ export default function App() {
               <Route path="/interactive" element={<InteractiveTree />} />
               <Route path="/vertical" element={<Navigate to="/interactive" replace />} />
               <Route path="/add" element={<DataEntry />} />
+              <Route path="/contact" element={<Contact />} />
               <Route path="/hierarchy/tribe/new" element={<HierarchyManagement />} />
               <Route path="/hierarchy/clan/new" element={<HierarchyManagement />} />
               <Route path="/hierarchy/branch/new" element={<HierarchyManagement />} />

@@ -154,6 +154,11 @@ service cloud.firestore {
       allow update, delete: if isAdmin() || (isSignedIn() && existing().authorUid == request.auth.uid);
     }
 
+    match /messages/{id} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn();
+    }
+
     match /{path=**}/test/connection {
       allow read: if true;
     }
