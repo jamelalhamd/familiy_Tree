@@ -23,6 +23,17 @@ interface VHierarchyNode {
 
 const VT_IslamicPattern = `url("data:image/svg+xml,%3Csvg width='160' height='160' viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='160' height='160' fill='%23fdf6e3'/%3E%3Cpolygon points='80,25 89,59 119,41 101,71 135,80 101,89 119,119 89,101 80,135 71,101 41,119 59,89 25,80 59,71 41,41 71,59' fill='%23b8860b' fill-opacity='0.07' stroke='%23b8860b' stroke-width='1.6' opacity='0.45'/%3E%3Cpolygon points='89,59 101,71 101,89 89,101 71,101 59,89 59,71 71,59' fill='%23b8860b' fill-opacity='0.05' stroke='%23b8860b' stroke-width='1' opacity='0.35'/%3E%3Cline x1='80' y1='0' x2='80' y2='25' stroke='%23a0720a' stroke-width='0.8' opacity='0.35'/%3E%3Cline x1='80' y1='135' x2='80' y2='160' stroke='%23a0720a' stroke-width='0.8' opacity='0.35'/%3E%3Cline x1='0' y1='80' x2='25' y2='80' stroke='%23a0720a' stroke-width='0.8' opacity='0.35'/%3E%3Cline x1='135' y1='80' x2='160' y2='80' stroke='%23a0720a' stroke-width='0.8' opacity='0.35'/%3E%3Cline x1='0' y1='0' x2='41' y2='41' stroke='%23b8860b' stroke-width='0.7' opacity='0.22'/%3E%3Cline x1='160' y1='0' x2='119' y2='41' stroke='%23b8860b' stroke-width='0.7' opacity='0.22'/%3E%3Cline x1='160' y1='160' x2='119' y2='119' stroke='%23b8860b' stroke-width='0.7' opacity='0.22'/%3E%3Cline x1='0' y1='160' x2='41' y2='119' stroke='%23b8860b' stroke-width='0.7' opacity='0.22'/%3E%3Ccircle cx='80' cy='80' r='6' fill='%23b8860b' fill-opacity='0.3'/%3E%3Ccircle cx='80' cy='80' r='12' fill='none' stroke='%23b8860b' stroke-width='0.6' opacity='0.22'/%3E%3Ccircle cx='0' cy='0' r='24' fill='none' stroke='%23b8860b' stroke-width='1' opacity='0.18'/%3E%3Ccircle cx='160' cy='0' r='24' fill='none' stroke='%23b8860b' stroke-width='1' opacity='0.18'/%3E%3Ccircle cx='160' cy='160' r='24' fill='none' stroke='%23b8860b' stroke-width='1' opacity='0.18'/%3E%3Ccircle cx='0' cy='160' r='24' fill='none' stroke='%23b8860b' stroke-width='1' opacity='0.18'/%3E%3Cpolygon points='0,0 8,20 20,8' fill='none' stroke='%23b8860b' stroke-width='0.6' opacity='0.14'/%3E%3Cpolygon points='160,0 152,20 140,8' fill='none' stroke='%23b8860b' stroke-width='0.6' opacity='0.14'/%3E%3Cpolygon points='160,160 152,140 140,152' fill='none' stroke='%23b8860b' stroke-width='0.6' opacity='0.14'/%3E%3Cpolygon points='0,160 8,140 20,152' fill='none' stroke='%23b8860b' stroke-width='0.6' opacity='0.14'/%3E%3C/svg%3E")`;
 
+const HIER_TYPE_LABEL: Record<string, string> = { tribe: 'قبيلة', clan: 'عشيرة', branch: 'فخذ', family: 'أسرة' };
+const HIER_TYPE_COLOR: Record<string, string> = {
+  tribe:  'linear-gradient(135deg,#1a1400 0%,#2d2000 60%,#1a1400 100%)',
+  clan:   'linear-gradient(135deg,#0e1a2b 0%,#162238 60%,#0e1a2b 100%)',
+  branch: 'linear-gradient(135deg,#0d1f13 0%,#152b1c 60%,#0d1f13 100%)',
+  family: 'linear-gradient(135deg,#1a0e1a 0%,#2a1530 60%,#1a0e1a 100%)',
+};
+const HIER_ACCENT: Record<string, string> = {
+  tribe: '#f59e0b', clan: '#60a5fa', branch: '#34d399', family: '#c084fc',
+};
+
 const VTreeCard = React.memo(({
   node,
   onToggleChildren,
@@ -41,120 +52,218 @@ const VTreeCard = React.memo(({
   isFocused: boolean;
 }) => {
   const isIndividual = node.type === 'individual';
-  const indData = isIndividual ? node.data : null;
+  const indData      = isIndividual ? node.data : null;
 
+  /* ── Hierarchy node (tribe / clan / branch / family) ───────────────── */
   if (!isIndividual) {
+    const accent = HIER_ACCENT[node.type] ?? '#f59e0b';
+    const bg     = HIER_TYPE_COLOR[node.type] ?? HIER_TYPE_COLOR.tribe;
+    const label  = HIER_TYPE_LABEL[node.type] ?? '';
+    const count  = node.children.length;
+
     return (
       <div className="relative flex flex-col items-center">
         <motion.div
           layout
-          className={`relative p-0 rounded-2xl border-2 transition-all w-80 min-h-[150px] flex flex-col items-center cursor-pointer ${isFocused ? 'bg-[#0f172a] z-20' : 'bg-[#1a2332] border-[#2d3a4f]'} node-box`}
-          style={isFocused 
-            ? { borderColor: '#f59e0b', boxShadow: '0 0 0 4px #fbbf24' } 
-            : { boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}
+          whileHover={{ y: -3, transition: { duration: 0.18 } }}
+          className="relative rounded-3xl overflow-hidden w-64 cursor-pointer select-none node-box"
+          style={{
+            background: bg,
+            border: isFocused ? `2px solid ${accent}` : '1px solid rgba(255,255,255,0.08)',
+            boxShadow: isFocused
+              ? `0 0 0 4px ${accent}55, 0 24px 48px rgba(0,0,0,0.55)`
+              : '0 16px 40px rgba(0,0,0,0.45)',
+          }}
           onClick={() => onSelect(node)}
         >
-          <div className="absolute -top-3 flex gap-2">
+          {/* Top accent stripe */}
+          <div style={{ height: 4, background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }} />
+
+          {/* Faint radial glow behind name */}
+          <div style={{
+            position: 'absolute', inset: 0, pointerEvents: 'none',
+            background: `radial-gradient(ellipse at 50% 60%, ${accent}18 0%, transparent 70%)`,
+          }} />
+
+          {/* Action buttons */}
+          <div className="absolute top-3 left-3 flex gap-1.5 z-10">
             <button
-              onClick={(e) => { e.stopPropagation(); onToggleFocus(); }}
-              className={`w-7 h-7 flex items-center justify-center rounded-full border transition-all ${isFocused ? 'bg-[#f59e0b] border-[#d97706]' : 'bg-[#262626] border-[#404040]'}`}
-              style={{ color: '#ffffff', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}
+              onClick={e => { e.stopPropagation(); onToggleFocus(); }}
               title="تركيز"
+              className="w-6 h-6 rounded-full flex items-center justify-center transition-all"
+              style={{
+                background: isFocused ? accent : 'rgba(255,255,255,0.12)',
+                color: '#fff',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+              }}
             >
-              <ArrowUpDown size={12} className={isFocused ? 'rotate-45' : ''} />
+              <ArrowUpDown size={10} />
             </button>
             <button
-               onClick={(e) => { e.stopPropagation(); onAdd(node); }}
-               className="w-7 h-7 bg-[#059669] text-white border border-[#047857] hover:bg-[#10b981] rounded-full flex items-center justify-center transition-all"
-               style={{ boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}
-               title="إضافة ابن"
+              onClick={e => { e.stopPropagation(); onAdd(node); }}
+              title="إضافة"
+              className="w-6 h-6 rounded-full flex items-center justify-center transition-all hover:scale-110"
+              style={{ background: '#10b981', color: '#fff', boxShadow: '0 2px 6px rgba(0,0,0,0.3)' }}
             >
-               <Plus size={12} />
+              <Plus size={10} />
             </button>
           </div>
-          
-          <div className="flex-1 flex items-start justify-center w-full px-4 pt-2">
-            <h3 className="text-center font-black leading-tight text-6xl font-amiri w-full m-0 p-0 break-words" style={{ color: '#ffffff' }}>
+
+          {/* Type badge */}
+          <div className="flex justify-end pt-3 px-3">
+            <span className="text-[10px] font-black tracking-widest px-2.5 py-0.5 rounded-full"
+              style={{ background: `${accent}22`, color: accent, border: `1px solid ${accent}44` }}>
+              {label}
+            </span>
+          </div>
+
+          {/* Name */}
+          <div className="px-5 pt-2 pb-1 text-center">
+            <h3 className="font-black leading-tight break-words"
+              style={{ color: '#fff', fontFamily: 'Amiri, serif', fontSize: 'clamp(22px,4vw,34px)', textShadow: `0 0 30px ${accent}66` }}>
               {node.name}
             </h3>
           </div>
-          <div className="pb-4 pt-1">
-            <p className="text-[12px] font-bold uppercase opacity-80" style={{ color: '#e5e5e5' }}>
-               {node.type === 'tribe' ? 'قبيلة' : node.type === 'clan' ? 'عشيرة' : node.type === 'branch' ? 'فخذ' : 'عائلة'}
-            </p>
-          </div>
 
-          <button
-            onClick={(e) => { e.stopPropagation(); onToggleChildren(); }}
-            className={`absolute -bottom-4 w-8 h-8 flex items-center justify-center rounded-full border transition-all ${isExpanded ? 'bg-[#262626] border-[#404040]' : 'bg-[#b8860b] text-white border-[#9a720a] hover:bg-[#d97706]'}`}
-            style={isExpanded 
-              ? { color: '#a3a3a3', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)' } 
-              : { boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)' }}
-          >
-            {isExpanded ? <Minus size={14} /> : <Plus size={14} />}
-          </button>
+          {/* Footer: member count */}
+          <div className="flex items-center justify-center gap-2 px-5 pb-4 pt-1">
+            {count > 0 && (
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full"
+                style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.5)' }}>
+                {count} {count === 1 ? 'عنصر' : 'عناصر'}
+              </span>
+            )}
+          </div>
         </motion.div>
-        {isExpanded && node.children.length > 0 && <div className="w-[6px] h-16 border-l-0 border-r-0 vt-blue-line" style={{ backgroundColor: '#2563eb' }} />}
+
+        {/* Expand / collapse toggle */}
+        {count > 0 && (
+          <button
+            onClick={e => { e.stopPropagation(); onToggleChildren(); }}
+            className="relative z-10 -mt-0.5 flex items-center justify-center rounded-full border-2 transition-all hover:scale-110"
+            style={{
+              width: 28, height: 28,
+              background: isExpanded ? '#1e293b' : accent,
+              borderColor: isExpanded ? 'rgba(255,255,255,0.15)' : accent,
+              color: '#fff',
+              boxShadow: `0 4px 12px ${accent}55`,
+            }}
+          >
+            {isExpanded ? <Minus size={12} /> : <Plus size={12} />}
+          </button>
+        )}
+
+        {isExpanded && count > 0 && (
+          <div className="w-1.5 h-12" style={{ background: `linear-gradient(to bottom, ${accent}, #2563eb)`, borderRadius: 4 }} />
+        )}
       </div>
     );
   }
 
+  /* ── Individual node ────────────────────────────────────────────────── */
+  const isFemale   = indData?.gender === 'female';
+  const ringColor  = isFemale ? '#fb7185' : '#818cf8';
+  const cardBg     = isFemale
+    ? 'linear-gradient(160deg,#881337 0%,#be123c 50%,#9f1239 100%)'
+    : 'linear-gradient(160deg,#0f172a 0%,#1e293b 50%,#0f172a 100%)';
+  const cardBorder = isFemale ? 'rgba(251,113,133,0.35)' : 'rgba(129,140,248,0.35)';
+  const firstName  = node.name.split(' ')[0];
+  const hasChildren = node.children.length > 0;
+
   return (
     <div className="relative flex flex-col items-center">
-      <motion.div layout className="relative flex flex-col items-center" onClick={() => onSelect(node)}>
-        <div className={`relative w-28 h-28 rounded-full border-4 mb-2 overflow-hidden flex items-center justify-center bg-white cursor-pointer ${indData?.gender === 'female' ? 'border-[#fb7185]' : 'border-[#818cf8]'}`} style={{ backgroundColor: '#ffffff', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)' }}>
-          {indData?.photos?.[0] ? (
-            <img src={indData.photos[0]} alt={node.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-          ) : (
-            <div className="flex flex-col items-center justify-center opacity-40" style={{ color: '#171717' }}>
-              <User size={36} />
+      <motion.div layout className="relative flex flex-col items-center cursor-pointer" onClick={() => onSelect(node)}>
+
+        {/* Avatar */}
+        <div className="relative z-10 mb-[-18px]">
+          {/* Outer glow ring */}
+          <div className="absolute inset-0 rounded-full"
+            style={{ boxShadow: `0 0 0 4px ${ringColor}33, 0 0 0 8px ${ringColor}11`, borderRadius: '50%' }} />
+          <div className="w-[88px] h-[88px] rounded-full overflow-hidden border-[3px] flex items-center justify-center"
+            style={{
+              borderColor: ringColor,
+              background: isFemale ? '#881337' : '#1e293b',
+              boxShadow: `0 8px 24px rgba(0,0,0,0.45), 0 0 0 2px ${ringColor}66`,
+            }}>
+            {indData?.photos?.[0] ? (
+              <img src={indData.photos[0]} alt={node.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+            ) : (
+              <User size={34} style={{ color: ringColor, opacity: 0.7 }} />
+            )}
+          </div>
+
+          {/* Action buttons on avatar edge */}
+          <div className="absolute -top-1 -left-1 flex flex-col gap-1">
+            <button
+              onClick={e => { e.stopPropagation(); onToggleFocus(); }}
+              title="تركيز"
+              className="w-5 h-5 rounded-full flex items-center justify-center transition-all hover:scale-110"
+              style={{ background: isFocused ? '#f59e0b' : 'rgba(15,23,42,0.85)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', boxShadow: '0 2px 6px rgba(0,0,0,0.4)' }}
+            >
+              <ArrowUpDown size={8} />
+            </button>
+            <button
+              onClick={e => { e.stopPropagation(); onAdd(node); }}
+              title="إضافة ابن"
+              className="w-5 h-5 rounded-full flex items-center justify-center transition-all hover:scale-110"
+              style={{ background: '#10b981', color: '#fff', border: '1px solid #059669', boxShadow: '0 2px 6px rgba(0,0,0,0.4)' }}
+            >
+              <Plus size={8} />
+            </button>
+          </div>
+        </div>
+
+        {/* Info card */}
+        <motion.div
+          whileHover={{ y: -2, transition: { duration: 0.15 } }}
+          className="relative rounded-3xl pt-7 pb-4 px-4 w-56 node-box"
+          style={{
+            background: cardBg,
+            border: isFocused ? `2px solid ${ringColor}` : `1px solid ${cardBorder}`,
+            boxShadow: isFocused
+              ? `0 0 0 3px ${ringColor}44, 0 16px 40px rgba(0,0,0,0.5)`
+              : `0 16px 40px rgba(0,0,0,0.4)`,
+          }}
+        >
+          {/* Top edge stripe */}
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, borderRadius: '12px 12px 0 0', background: `linear-gradient(90deg, transparent, ${ringColor}, transparent)` }} />
+
+          <h3 className="text-center font-black break-words"
+            style={{ color: '#fff', fontFamily: 'Amiri, serif', fontSize: 'clamp(18px,3vw,26px)', lineHeight: 1.2, textShadow: `0 0 20px ${ringColor}55` }}>
+            {firstName}
+          </h3>
+
+          {indData?.profession && (
+            <div className="flex items-center justify-center gap-1 mt-1.5">
+              <span className="text-[11px] font-medium truncate max-w-[140px]"
+                style={{ color: 'rgba(255,255,255,0.55)' }}>
+                {indData.profession}
+              </span>
             </div>
           )}
-          <div className="absolute top-0 right-0 p-1">
-             <div className="flex flex-col gap-1">
-                <button
-                   onClick={(e) => { e.stopPropagation(); onToggleFocus(); }}
-                   className={`w-6 h-6 flex items-center justify-center rounded-full border ${isFocused ? 'bg-[#f59e0b] border-[#d97706]' : 'border-[#404040]'}`}
-                   style={{ backgroundColor: isFocused ? '#f59e0b' : 'rgba(38, 38, 38, 0.8)', color: '#ffffff', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                   title="تركيز"
-                >
-                   <ArrowUpDown size={10} />
-                </button>
-                <button
-                   onClick={(e) => { e.stopPropagation(); onAdd(node); }}
-                   className="w-6 h-6 border rounded-full flex items-center justify-center transition-all"
-                   style={{ backgroundColor: '#059669', color: '#ffffff', borderColor: '#047857', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                   title="إضافة ابن"
-                >
-                   <Plus size={10} />
-                </button>
-             </div>
-          </div>
-        </div>
-        <div className={`p-0 rounded-2xl border-2 flex flex-col items-center w-64 min-h-[110px] cursor-pointer transition-all ${indData?.gender === 'female' ? 'bg-[#f43f5e] border-[#be123c]' : 'bg-[#1e293b] border-[#2d3a4f]'} node-box`} 
-             style={indData?.gender === 'female' 
-               ? { color: '#ffffff', backgroundColor: '#f43f5e', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' } 
-               : { color: '#ffffff', backgroundColor: '#1e293b', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}>
-          <div className="flex-1 flex items-start justify-center w-full px-4 pt-0">
-            <h3 className="text-center font-black leading-none text-5xl font-amiri w-full m-0 p-0 mt-2 break-words drop-shadow-sm">
-               {node.name.split(' ')[0]}
-            </h3>
-          </div>
-          <div className="pb-3 pt-1">
-            <p className="text-[12px] font-bold uppercase opacity-80" style={{ color: '#ecf0f1' }}>
-               {indData?.profession || ''}
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={(e) => { e.stopPropagation(); onToggleChildren(); }}
-          className={`absolute -bottom-4 w-7 h-7 flex items-center justify-center rounded-full border transition-all ${isExpanded ? 'bg-[#262626] border-[#404040]' : 'bg-[#b8860b] border-[#9a720a]'}`}
-          style={{ color: '#ffffff', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-        >
-          {isExpanded ? <Minus size={12} /> : <Plus size={12} />}
-        </button>
+        </motion.div>
+
+        {/* Expand toggle */}
+        {hasChildren && (
+          <button
+            onClick={e => { e.stopPropagation(); onToggleChildren(); }}
+            className="relative z-10 -mt-0.5 flex items-center justify-center rounded-full border-2 transition-all hover:scale-110"
+            style={{
+              width: 26, height: 26,
+              background: isExpanded ? '#1e293b' : ringColor,
+              borderColor: isExpanded ? 'rgba(255,255,255,0.15)' : ringColor,
+              color: '#fff',
+              boxShadow: `0 4px 12px ${ringColor}55`,
+            }}
+          >
+            {isExpanded ? <Minus size={11} /> : <Plus size={11} />}
+          </button>
+        )}
       </motion.div>
-      {isExpanded && node.children.length > 0 && <div className="w-[6px] h-20 border-l-0 border-r-0 vt-blue-line" style={{ backgroundColor: '#2563eb' }} />}
+
+      {isExpanded && hasChildren && (
+        <div className="w-1.5 h-12" style={{ background: `linear-gradient(to bottom, ${ringColor}, #2563eb)`, borderRadius: 4 }} />
+      )}
     </div>
   );
 });
@@ -186,12 +295,12 @@ const VRecursiveNode = ({ node, expandedMap, focusedNodeId, onToggleChildren, on
       {isExpanded && node.children.length > 0 && (
         <div className="flex justify-center gap-20 pt-16 relative">
           {node.children.length > 1 && (
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 h-[6px] border-t-0 border-b-0 vt-blue-line"
-                 style={{ width: `calc(100% - ${node.type === 'individual' ? 240 : 320}px)`, backgroundColor: '#2563eb' }} />
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 h-[6px]"
+                 style={{ width: `calc(100% - ${(node.children[0]?.type === 'individual') ? 224 : 256}px)`, backgroundColor: '#2563eb' }} />
           )}
           {node.children.map((child) => (
             <div key={child.id} className="relative">
-              <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-[6px] h-16 border-l-0 border-r-0 vt-blue-line" style={{ backgroundColor: '#2563eb' }} />
+              <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-[6px] h-16" style={{ backgroundColor: '#2563eb' }} />
               <VRecursiveNode
                 key={child.id}
                 node={child}
@@ -568,22 +677,20 @@ export default function InteractiveTree() {
         }));
       const visibleRoots = pruneVisible(vtRootsToRender);
 
-      // ── Layout constants ──────────────────────────────────────────────────
+      // ── Layout constants (heritage style) ────────────────────────────────
       const SCALE      = 2;
-      const HIER_W     = 340;
-      const HIER_H     = 165;
-      const IND_R      = 72;          // enlarged avatar radius
-      const IND_W      = 310;
-      const IND_CARD_H = 135;
-      const IND_H      = IND_R * 2 + 32 + IND_CARD_H;
-      const H_GAP      = 120;
-      const V_GAP      = 200;
-      const PAD        = 90;          // per-page padding (inside border)
+      const HIER_W     = 300;
+      const HIER_H     = 130;
+      const IND_W      = 240;
+      const IND_H      = 85;
+      const H_GAP      = 110;
+      const V_GAP      = 160;
+      const PAD        = 90;
       const TITLE_H    = currentTitle ? 160 : 0;
-      const PAGE_CONTENT_H = 860;     // max tree content height per PDF page
+      const PAGE_CONTENT_H = 860;
 
-      const nodeW = (n: VHierarchyNode) => n.type === 'individual' ? IND_W  : HIER_W;
-      const nodeH = (n: VHierarchyNode) => n.type === 'individual' ? IND_H  : HIER_H;
+      const nodeW = (n: VHierarchyNode) => n.type === 'individual' ? IND_W : HIER_W;
+      const nodeH = (n: VHierarchyNode) => n.type === 'individual' ? IND_H : HIER_H;
 
       // ── Shared helpers ────────────────────────────────────────────────────
       interface LN { node: VHierarchyNode; cx: number; cy: number; children: LN[]; }
@@ -619,24 +726,6 @@ export default function InteractiveTree() {
       }
       const totalH = Math.max(...layouts.map(maxBottom));
       const canvasW = totalW + PAD * 2;
-
-      // ── Pre-load photos ───────────────────────────────────────────────────
-      const photoMap = new Map<string, HTMLImageElement>();
-      const collectPhotos = (ln: LN) => {
-        const url = ln.node.type === 'individual' ? (ln.node.data?.photos?.[0] as string | undefined) : undefined;
-        if (url) photoMap.set(url, null as any);
-        for (const ch of ln.children) collectPhotos(ch);
-      };
-      for (const ln of layouts) collectPhotos(ln);
-
-      await Promise.allSettled(Array.from(photoMap.keys()).map(url =>
-        new Promise<void>((res) => {
-          const img = new Image(); img.crossOrigin = 'anonymous';
-          img.onload  = () => { photoMap.set(url, img); res(); };
-          img.onerror = () => res();
-          img.src = url;
-        })
-      ));
 
       // (PAGE_CONTENT_H retained for future use but pagination is disabled — full tree fits one page)
 
@@ -724,24 +813,23 @@ export default function InteractiveTree() {
         ctx.closePath();
       };
 
-      // ── Tree section renderer ─────────────────────────────────────────────
+      // ── Tree section renderer (heritage style) ───────────────────────────
       const renderTree = (
         ctx: CanvasRenderingContext2D,
         OX: number, OY: number,
         clipTop: number, clipBot: number,
       ) => {
-        // Lines pass-through (canvas clips naturally at edges)
         const drawLines = (ln: LN) => {
           if (!ln.children.length) return;
           const px   = ln.cx + OX;
           const pBot = ln.cy + OY + nodeH(ln.node);
           const midY = pBot + V_GAP / 2;
-          ctx.strokeStyle = '#3b6fd4'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#3d2b1f'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
           ctx.beginPath(); ctx.moveTo(px, pBot); ctx.lineTo(px, midY); ctx.stroke();
           if (ln.children.length > 1) {
             ctx.beginPath();
             ctx.moveTo(ln.children[0].cx + OX, midY);
-            ctx.lineTo(ln.children[ln.children.length-1].cx + OX, midY);
+            ctx.lineTo(ln.children[ln.children.length - 1].cx + OX, midY);
             ctx.stroke();
           }
           for (const ch of ln.children) {
@@ -754,80 +842,86 @@ export default function InteractiveTree() {
           const n  = ln.node;
           const cx = ln.cx + OX;
           const cy = ln.cy + OY;
-          // Skip nodes entirely outside this page's clip
           if (cy + nodeH(n) < clipTop || cy > clipBot) { for (const ch of ln.children) drawNode(ch); return; }
           ctx.save();
 
-          if (n.type !== 'individual') {
-            const bx = cx - HIER_W / 2;
-            ctx.shadowColor = 'rgba(0,0,0,0.38)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 9;
-            rr(ctx, bx, cy, HIER_W, HIER_H, 24); ctx.fillStyle = '#1a2332'; ctx.fill();
+          const W    = nodeW(n);
+          const H    = nodeH(n);
+          const midY = cy + H / 2;
+
+          if (n.type === 'tribe') {
+            // Gold-rimmed cream ellipse (root)
+            ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 7;
+            ctx.beginPath(); ctx.ellipse(cx, midY, W / 2 + 9, H / 2 + 9, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#b8860b'; ctx.fill();
             ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-            ctx.strokeStyle = '#2d3a4f'; ctx.lineWidth = 2; ctx.stroke();
-            ctx.fillStyle = '#b8860b'; ctx.globalAlpha = 0.65;
-            rr(ctx, bx, cy, HIER_W, 5, 4); ctx.fill(); ctx.globalAlpha = 1;
-            const nm0 = n.name.split(' ')[0];
-            ctx.font = `bold 54px ${nameFont}`; ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.ellipse(cx, midY, W / 2, H / 2, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#f5e6c8'; ctx.fill();
+            ctx.font = `bold 30px ${nameFont}`; ctx.fillStyle = '#2c1a0e';
             ctx.textAlign = 'center'; ctx.direction = 'rtl';
-            ctx.fillText(nm0.length > 12 ? nm0.slice(0,11)+'…' : nm0, cx, cy + HIER_H/2 + 20);
+            const nm0 = n.name.length > 16 ? n.name.slice(0, 15) + '…' : n.name;
+            ctx.fillText(nm0, cx, midY + 11);
+
+          } else if (n.type === 'clan') {
+            // Dark maroon diamond with gold border
+            const b = 9;
+            ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - b); ctx.lineTo(cx + W / 2 + b * 0.65, midY);
+            ctx.lineTo(cx, cy + H + b); ctx.lineTo(cx - W / 2 - b * 0.65, midY); ctx.closePath();
+            ctx.fillStyle = '#b8860b'; ctx.fill();
+            ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy); ctx.lineTo(cx + W / 2, midY);
+            ctx.lineTo(cx, cy + H); ctx.lineTo(cx - W / 2, midY); ctx.closePath();
+            ctx.fillStyle = '#4a1520'; ctx.fill();
+            ctx.font = `bold 27px ${nameFont}`; ctx.fillStyle = '#f5e6c8';
+            ctx.textAlign = 'center'; ctx.direction = 'rtl';
+            const nm1 = n.name.length > 12 ? n.name.slice(0, 11) + '…' : n.name;
+            ctx.fillText(nm1, cx, midY + 10);
+
+          } else if (n.type === 'branch') {
+            // Dark green diamond with gold border
+            const b = 8;
+            ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - b); ctx.lineTo(cx + W / 2 + b * 0.65, midY);
+            ctx.lineTo(cx, cy + H + b); ctx.lineTo(cx - W / 2 - b * 0.65, midY); ctx.closePath();
+            ctx.fillStyle = '#b8860b'; ctx.fill();
+            ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy); ctx.lineTo(cx + W / 2, midY);
+            ctx.lineTo(cx, cy + H); ctx.lineTo(cx - W / 2, midY); ctx.closePath();
+            ctx.fillStyle = '#1a3a1e'; ctx.fill();
+            ctx.font = `bold 26px ${nameFont}`; ctx.fillStyle = '#d4e8d0';
+            ctx.textAlign = 'center'; ctx.direction = 'rtl';
+            const nm2 = n.name.length > 12 ? n.name.slice(0, 11) + '…' : n.name;
+            ctx.fillText(nm2, cx, midY + 10);
 
           } else {
-            const isFemale  = n.data?.gender === 'female';
-            const ringColor = isFemale ? '#fb7185' : '#818cf8';
-            const cardColor = isFemale ? '#f43f5e' : '#1e293b';
-            const circleCY  = cy + IND_R;
-            const cardY     = cy + IND_R * 2 + 32;
-            const cardX     = cx - IND_W / 2;
-
-            // Avatar circle with photo
-            ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 7;
-            ctx.beginPath(); ctx.arc(cx, circleCY, IND_R + 4, 0, Math.PI*2);
-            ctx.fillStyle = '#fff'; ctx.fill();
+            // Family / Individual: dark rounded rect with gold/rose border
+            const bx = cx - W / 2;
+            const isFemale   = n.type === 'individual' && n.data?.gender === 'female';
+            const fillColor  = isFemale ? '#4a1020' : n.type === 'family' ? '#1a0e00' : '#0f1830';
+            const accentColor = isFemale ? '#f43f5e' : '#b8860b';
+            ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7;
+            rr(ctx, bx - 6, cy - 4, W + 12, H + 8, 18); ctx.fillStyle = accentColor; ctx.fill();
             ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-            // Colored ring
-            ctx.beginPath(); ctx.arc(cx, circleCY, IND_R + 4, 0, Math.PI*2);
-            ctx.strokeStyle = ringColor; ctx.lineWidth = 5; ctx.stroke();
-            // Inner ring accent
-            ctx.beginPath(); ctx.arc(cx, circleCY, IND_R + 1, 0, Math.PI*2);
-            ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
-
-            // Clip and draw photo or silhouette
-            ctx.save();
-            ctx.beginPath(); ctx.arc(cx, circleCY, IND_R - 2, 0, Math.PI*2); ctx.clip();
-            const photoUrl = n.data?.photos?.[0] as string | undefined;
-            const img = photoUrl ? photoMap.get(photoUrl) : undefined;
-            if (img) {
-              const d = (IND_R - 2) * 2;
-              // Cover-fit: scale so the shorter dimension fills the circle
-              const aspect = img.naturalWidth / img.naturalHeight;
-              let sw = d, sh = d;
-              if (aspect > 1) { sw = d * aspect; } else { sh = d / aspect; }
-              ctx.drawImage(img, cx - sw/2, circleCY - sh/2, sw, sh);
-            } else {
-              ctx.fillStyle = '#e5e7eb'; ctx.fillRect(cx - IND_R, circleCY - IND_R, IND_R*2, IND_R*2);
-              ctx.fillStyle = ringColor; ctx.globalAlpha = 0.45;
-              ctx.beginPath(); ctx.arc(cx, circleCY - 22, 24, 0, Math.PI*2); ctx.fill();
-              ctx.beginPath(); ctx.ellipse(cx, circleCY + 30, 34, 26, 0, 0, Math.PI*2); ctx.fill();
-              ctx.globalAlpha = 1;
-            }
-            ctx.restore();
-
-            // Card
-            ctx.shadowColor = 'rgba(0,0,0,0.32)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7;
-            rr(ctx, cardX, cardY, IND_W, IND_CARD_H, 20); ctx.fillStyle = cardColor; ctx.fill();
-            ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-            ctx.fillStyle = '#b8860b'; ctx.globalAlpha = 0.45;
-            rr(ctx, cardX, cardY, IND_W, 4, 3); ctx.fill(); ctx.globalAlpha = 1;
-
+            rr(ctx, bx, cy, W, H, 13); ctx.fillStyle = fillColor; ctx.fill();
+            ctx.globalAlpha = 0.55;
+            rr(ctx, bx, cy, W, 5, 3); ctx.fillStyle = accentColor; ctx.fill();
+            ctx.globalAlpha = 1;
             const fn0 = n.name.split(' ')[0];
-            ctx.font = `bold 42px ${nameFont}`; ctx.fillStyle = '#fff';
+            const nm3 = fn0.length > 13 ? fn0.slice(0, 12) + '…' : fn0;
+            ctx.font = `bold 26px ${nameFont}`; ctx.fillStyle = '#fff';
             ctx.textAlign = 'center'; ctx.direction = 'rtl';
-            ctx.fillText(fn0.length > 12 ? fn0.slice(0,11)+'…' : fn0, cx, cardY + IND_CARD_H/2 + 16);
+            ctx.fillText(nm3, cx, midY + 10);
             if (n.data?.profession) {
-              ctx.font = '500 14px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.70)';
-              ctx.fillText((n.data.profession as string).slice(0, 22), cx, cardY + IND_CARD_H/2 + 44);
+              ctx.font = '500 13px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.55)';
+              ctx.fillText((n.data.profession as string).slice(0, 22), cx, midY + 28);
             }
           }
+
           ctx.restore();
           for (const ch of ln.children) drawNode(ch);
         };
