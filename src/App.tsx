@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import { auth, db, googleProvider, signInWithPopup, signOut, onAuthStateChanged, doc, getDoc, setDoc, serverTimestamp, User, testConnection } from './firebase';
 import { UserProfile } from './types';
-import { LayoutDashboard, Users, UserPlus, ShieldCheck, LogOut, LogIn, Menu, X, TreePine, ChevronRight, MessageSquare } from 'lucide-react';
+import { LayoutDashboard, Users, UserPlus, ShieldCheck, LogOut, Menu, X, TreePine, ChevronRight, MessageSquare, Home } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import InteractiveTree from './components/InteractiveTree';
 import TreeManagement from './components/TreeManagement';
@@ -17,6 +17,7 @@ import HierarchyEntityDetails from './components/HierarchyEntityDetails';
 import Dashboard from './components/Dashboard';
 import Auth from './components/Auth';
 import Contact from './components/Contact';
+import HomePage from './components/HomePage';
 
 function NavLink({ to, icon, label, onClick }: { to: string; icon: React.ReactNode; label: string; onClick: () => void }) {
   const location = useLocation();
@@ -147,7 +148,8 @@ export default function App() {
             <div style={{height:'1px',background:'linear-gradient(to left, transparent, var(--heritage-gold-deep), transparent)',marginBottom:'1.2rem'}}/>
 
             <nav className="flex-1 space-y-1" style={{position:'relative'}}>
-              <NavLink to="/" icon={<LayoutDashboard size={20} />} label="الإحصائيات" onClick={() => setIsMenuOpen(false)} />
+              <NavLink to="/" icon={<Home size={20} />} label="الصفحة الرئيسية" onClick={() => setIsMenuOpen(false)} />
+              <NavLink to="/dashboard" icon={<LayoutDashboard size={20} />} label="الإحصائيات" onClick={() => setIsMenuOpen(false)} />
               <NavLink to="/interactive" icon={<TreePine size={20} />} label="الشجرة التفاعلية" onClick={() => setIsMenuOpen(false)} />
               <NavLink to="/hierarchy" icon={<TreePine size={20} />} label="إدارة القبائل" onClick={() => setIsMenuOpen(false)} />
               <NavLink to="/add" icon={<UserPlus size={20} />} label="إضافة فرد" onClick={() => setIsMenuOpen(false)} />
@@ -210,7 +212,8 @@ export default function App() {
           )}
           <div className="max-w-6xl mx-auto">
             <Routes>
-              <Route path="/" element={<Dashboard />} />
+              <Route path="/" element={<HomePage />} />
+              <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/hierarchy" element={<HierarchyView />} />
               <Route path="/interactive" element={<InteractiveTree />} />
               <Route path="/vertical" element={<Navigate to="/interactive" replace />} />

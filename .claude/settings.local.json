@@ -4,7 +4,12 @@
       "Bash(npm run *)",
       "Bash(node -e ' *)",
       "Bash(git checkout *)",
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "Bash(echo \"EXIT:$?\")",
+      "Bash(echo \"DONE:$?\")",
+      "Bash(node_modules/.bin/tsc --noEmit)",
+      "Bash(echo \"---EXIT:$?\")",
+      "Bash(npx vite *)"
     ]
   }
 }
