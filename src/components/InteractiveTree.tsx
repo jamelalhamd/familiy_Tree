@@ -933,7 +933,7 @@ export default function InteractiveTree() {
     navigate(`/add?${params.toString()}`);
   }, [allClans, allBranches, navigate]);
 
-  const downloadVTree = useCallback(async (format: 'png' | 'pdf') => {
+  const downloadVTree = useCallback(async (format: 'png' | 'pdf-a3' | 'pdf-a4') => {
     if (vtRootsToRender.length === 0) {
       alert('لا توجد بيانات للتصدير');
       return;
@@ -1519,17 +1519,20 @@ export default function InteractiveTree() {
           if (pi < totalPages - 1) await new Promise(r => setTimeout(r, 500));
         }
       } else {
-        // Multi-page A3 landscape PDF — one slice per page
-        const PAGE_W_MM = 420;
-        const PAGE_H_MM = 297;
-        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' });
+        // Multi-page PDF — A3 landscape or A4 portrait
+        const isA4 = format === 'pdf-a4';
+        const PAGE_W_MM = isA4 ? 210 : 420;
+        const PAGE_H_MM = isA4 ? 297 : 297;
+        const orientation = isA4 ? 'portrait' : 'landscape';
+        const pageFormat = isA4 ? 'a4' : 'a3';
+        const pdf = new jsPDF({ orientation, unit: 'mm', format: pageFormat });
 
         for (let pi = 0; pi < totalPages; pi++) {
           const c = renderSlice(pi);
           const dataUrl = c.toDataURL('image/jpeg', 0.93);
           if (!dataUrl || dataUrl.length < 200 || dataUrl === 'data:,') continue;
-          if (pi > 0) pdf.addPage('a3', 'landscape');
-          // Scale slice to fill A3 page while preserving aspect ratio
+          if (pi > 0) pdf.addPage(pageFormat, orientation);
+          // Scale slice to fill the page while preserving aspect ratio
           const sliceAspect = c.width / c.height;
           const pageAspect = PAGE_W_MM / PAGE_H_MM;
           let imgW = PAGE_W_MM, imgH = PAGE_H_MM;
@@ -1539,7 +1542,7 @@ export default function InteractiveTree() {
           const offY = (PAGE_H_MM - imgH) / 2;
           pdf.addImage(dataUrl, 'JPEG', offX, offY, imgW, imgH);
         }
-        pdf.save(`${filename}.pdf`);
+        pdf.save(`${filename}-${isA4 ? 'A4' : 'A3'}.pdf`);
       }
 
     } catch (err) {
@@ -1817,8 +1820,11 @@ export default function InteractiveTree() {
                     <div className="px-5 py-2 bg-[#fafafa] border-b border-[#f5f5f5] border-t">
                       <p className="text-[10px] font-black text-[#a3a3a3] uppercase">تحميل كـ PDF</p>
                     </div>
-                    <button onClick={() => downloadVTree('pdf')} className="w-full px-5 py-3 text-sm font-bold text-right hover:bg-[#fafafa] flex items-center gap-3">
-                      <FileText size={16} className="text-[#ef4444]" /> PDF متعدد الصفحات (A3)
+                    <button onClick={() => downloadVTree('pdf-a3')} className="w-full px-5 py-3 text-sm font-bold text-right hover:bg-[#fafafa] flex items-center gap-3 border-b border-[#fafafa]">
+                      <FileText size={16} className="text-[#ef4444]" /> PDF أفقي — A3
+                    </button>
+                    <button onClick={() => downloadVTree('pdf-a4')} className="w-full px-5 py-3 text-sm font-bold text-right hover:bg-[#fafafa] flex items-center gap-3">
+                      <FileText size={16} className="text-[#f97316]" /> PDF عمودي — A4
                     </button>
                   </motion.div>
                 )}

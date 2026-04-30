@@ -7,44 +7,109 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* ── Light Theme (default) ─────────────────────────────────────────────── */
 :root {
-  /* Heritage color palette */
-  --heritage-bg:        #fdf6e3;
-  --heritage-bg2:       #f5ede0;
-  --heritage-bg3:       #f0e6d3;
-  --heritage-gold:      #b8860b;
-  --heritage-gold-deep: #8B6914;
-  --heritage-gold-pale: #d4a017;
-  --heritage-gold-light:#f5d87e;
-  --heritage-dark:      #3d2b1f;
-  --heritage-mid:       #5c3d1e;
-  --heritage-text:      #2c1a0e;
-  --heritage-muted:     #8B6914;
-  --heritage-border:    #d4a017;
-  --heritage-border-soft: #e8d5a3;
-  --heritage-sidebar:   #2a1f14;
-  --heritage-sidebar2:  #3d2b1f;
+  color-scheme: light;
+
+  /* Page backgrounds */
+  --theme-bg:    #fdf6e3;
+  --theme-bg2:   #f5ede0;
+  --theme-card:  #ffffff;
+  --theme-card2: #f8f4ed;
+
+  /* Text */
+  --theme-text:       #1e293b;
+  --theme-text2:      #475569;
+  --theme-text-muted: #94a3b8;
+
+  /* Borders */
+  --theme-border:      #e8d5a3;
+  --theme-border-soft: #f0ebe0;
+
+  /* Form inputs */
+  --theme-input-bg:     #fafafa;
+  --theme-input-border: #e5e5e5;
+
+  /* Gold (same in both themes) */
+  --heritage-gold:       #b8860b;
+  --heritage-gold-deep:  #8B6914;
+  --heritage-gold-pale:  #d4a017;
+  --heritage-gold-light: #f5d87e;
+  --heritage-dark:       #3d2b1f;
+  --heritage-mid:        #5c3d1e;
+
+  /* Legacy vars – mapped to theme tokens */
+  --heritage-bg:          var(--theme-bg);
+  --heritage-bg2:         var(--theme-bg2);
+  --heritage-bg3:         #f0e6d3;
+  --heritage-text:        var(--theme-text);
+  --heritage-muted:       var(--heritage-gold-deep);
+  --heritage-border:      var(--heritage-gold-pale);
+  --heritage-border-soft: var(--theme-border);
+  --heritage-sidebar:     #0e1118;
+  --heritage-sidebar2:    #1a2030;
 }
 
-/* Global heritage base */
+/* ── Dark Theme ──────────────────────────────────────────────────────────── */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --theme-bg:    #0d1117;
+  --theme-bg2:   #161b22;
+  --theme-card:  #1c2128;
+  --theme-card2: #22303d;
+
+  --theme-text:       #e6edf3;
+  --theme-text2:      #8b949e;
+  --theme-text-muted: #484f58;
+
+  --theme-border:      #30363d;
+  --theme-border-soft: #21262d;
+
+  --theme-input-bg:     #161b22;
+  --theme-input-border: #30363d;
+
+  /* Legacy override for dark */
+  --heritage-bg:          var(--theme-bg);
+  --heritage-bg2:         var(--theme-bg2);
+  --heritage-bg3:         var(--theme-card2);
+  --heritage-text:        var(--theme-text);
+  --heritage-muted:       #8b949e;
+  --heritage-border:      var(--theme-border);
+  --heritage-border-soft: var(--theme-border-soft);
+  --heritage-sidebar:     #080c12;
+  --heritage-sidebar2:    #0d1117;
+  --heritage-dark:        #f1e6c8;
+  --heritage-mid:         #e2d5b5;
+}
+
+/* ── Smooth theme transitions ────────────────────────────────────────────── */
+body,
+main,
+.theme-aware {
+  transition: background-color 0.25s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+/* ── Global base ─────────────────────────────────────────────────────────── */
 body {
-  background-color: var(--heritage-bg);
-  color: var(--heritage-text);
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
   font-family: "Amiri", serif;
 }
 
-/* Scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: var(--heritage-bg2); }
-::-webkit-scrollbar-thumb { background: var(--heritage-gold-deep); border-radius: 3px; }
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar         { width: 5px; height: 5px; }
+::-webkit-scrollbar-track   { background: var(--theme-bg2); }
+::-webkit-scrollbar-thumb   { background: var(--heritage-gold-deep); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--heritage-gold); }
 
-/* Heritage card */
+/* ── Heritage card ───────────────────────────────────────────────────────── */
 .heritage-card {
-  background: var(--heritage-bg);
-  border: 1px solid var(--heritage-border-soft);
+  background: var(--theme-card);
+  border: 1px solid var(--theme-border-soft);
   border-radius: 12px;
   position: relative;
+  transition: background-color 0.25s ease, border-color 0.2s ease;
 }
 .heritage-card::before {
   content: '';
@@ -55,7 +120,7 @@ body {
   pointer-events: none;
 }
 
-/* Heritage section header */
+/* ── Heritage section header ─────────────────────────────────────────────── */
 .heritage-section-header {
   background: var(--heritage-dark);
   color: var(--heritage-gold-light);
@@ -67,7 +132,7 @@ body {
   font-weight: bold;
 }
 
-/* Gold divider */
+/* ── Gold divider ────────────────────────────────────────────────────────── */
 .gold-divider {
   border: none;
   height: 1px;
@@ -75,40 +140,28 @@ body {
   margin: 1rem 0;
 }
 
-/* Geometric pattern background (subtle) */
-.heritage-pattern-bg {
-  position: relative;
-}
+/* ── Subtle pattern background ───────────────────────────────────────────── */
+.heritage-pattern-bg { position: relative; }
 .heritage-pattern-bg::after {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: 
-    radial-gradient(circle, rgba(184,134,11,0.06) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(184,134,11,0.06) 1px, transparent 1px);
   background-size: 28px 28px;
   pointer-events: none;
   border-radius: inherit;
 }
 
+/* ── Print ───────────────────────────────────────────────────────────────── */
 @layer base {
   @media print {
-    body * {
-      visibility: hidden;
-    }
+    body * { visibility: hidden; }
     #detailed-report-content, #detailed-report-content *,
-    .overview-report, .overview-report * {
-      visibility: visible;
-    }
+    .overview-report, .overview-report * { visibility: visible; }
     #detailed-report-content, .overview-report {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 100%;
-      background: white !important;
-      padding: 0 !important;
+      position: absolute; left: 0; top: 0;
+      width: 100%; background: white !important; padding: 0 !important;
     }
-    .no-print {
-      display: none !important;
-    }
+    .no-print { display: none !important; }
   }
 }

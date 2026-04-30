@@ -119,7 +119,7 @@ function NewsCard({ item, isAdmin, onEdit, onDelete }: {
   return (
     <motion.div layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
       className="relative rounded-3xl overflow-hidden"
-      style={{ background: '#fff', border: '1px solid #f0ebe0', boxShadow: '0 4px 24px rgba(0,0,0,0.07)', display: 'flex', flexDirection: 'column' }}>
+      style={{ background: 'var(--theme-card)', border: '1px solid var(--theme-border-soft)', boxShadow: '0 4px 24px rgba(0,0,0,0.07)', display: 'flex', flexDirection: 'column' }}>
 
       {/* Image */}
       {item.imageUrl && (
@@ -143,17 +143,17 @@ function NewsCard({ item, isAdmin, onEdit, onDelete }: {
 
       {/* Content */}
       <div style={{ padding: '10px 16px 14px', flex: 1 }}>
-        <h3 style={{ fontFamily: 'Amiri, serif', fontSize: 19, fontWeight: 900, color: '#1e293b', margin: '0 0 6px', lineHeight: 1.4, direction: 'rtl' }}>
+        <h3 style={{ fontFamily: 'Amiri, serif', fontSize: 19, fontWeight: 900, color: 'var(--theme-text)', margin: '0 0 6px', lineHeight: 1.4, direction: 'rtl' }}>
           {item.title}
         </h3>
-        <p style={{ fontSize: 13.5, color: '#475569', lineHeight: 1.7, margin: 0, direction: 'rtl', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+        <p style={{ fontSize: 13.5, color: 'var(--theme-text2)', lineHeight: 1.7, margin: 0, direction: 'rtl', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
           {item.excerpt || item.content}
         </p>
       </div>
 
       {/* Admin actions */}
       {isAdmin && (
-        <div style={{ display: 'flex', gap: 6, padding: '8px 16px 12px', borderTop: '1px solid #f5f5f5' }}>
+        <div style={{ display: 'flex', gap: 6, padding: '8px 16px 12px', borderTop: '1px solid var(--theme-border-soft)' }}>
           <button onClick={() => onEdit(item)}
             style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '6px 0', borderRadius: 10, fontSize: 11, fontWeight: 700, cursor: 'pointer', border: '1px solid #e2e8f0', background: '#f8fafc', color: '#475569' }}>
             <Edit2 size={11} /> تعديل
@@ -624,8 +624,7 @@ export default function HomePage() {
   const [hadithEditTarget, setHadithEditTarget] = useState<SiteHadith | null>(null);
   const [tickerEditTarget, setTickerEditTarget] = useState<TickerItem | null>(null);
 
-  const isAdmin = profile?.role === 'global_admin' || profile?.role === 'admin' ||
-    profile?.role === 'tribe_admin' || profile?.role === 'clan_admin';
+  const isAdmin = profile?.role === 'global_admin' || profile?.role === 'admin';
 
   // Auth + profile
   useEffect(() => {
@@ -736,13 +735,15 @@ export default function HomePage() {
           <section style={{ marginBottom: 40 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
               <Pin size={16} style={{ color: '#b8860b' }} />
-              <h2 style={{ fontFamily: 'Amiri, serif', fontSize: 24, fontWeight: 900, color: '#1e293b', margin: 0 }}>الأخبار المثبّتة</h2>
+              <h2 style={{ fontFamily: 'Amiri, serif', fontSize: 24, fontWeight: 900, color: 'var(--theme-text)', margin: 0 }}>الأخبار المثبّتة</h2>
               <div style={{ flex: 1, height: 1, background: 'linear-gradient(to left, transparent, rgba(184,134,11,0.3))' }} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 20 }}>
               <AnimatePresence>
                 {pinnedNews.map((item: SiteNews) => (
-                  <NewsCard key={item.id} item={item} isAdmin={isAdmin} onEdit={handleEditNews} onDelete={deleteNews} />
+                  <React.Fragment key={item.id}>
+                    <NewsCard item={item} isAdmin={isAdmin} onEdit={handleEditNews} onDelete={deleteNews} />
+                  </React.Fragment>
                 ))}
               </AnimatePresence>
             </div>
@@ -753,7 +754,7 @@ export default function HomePage() {
         <section style={{ marginBottom: 48 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
             <Newspaper size={18} style={{ color: '#b8860b' }} />
-            <h2 style={{ fontFamily: 'Amiri, serif', fontSize: 26, fontWeight: 900, color: '#1e293b', margin: 0 }}>آخر الأخبار</h2>
+            <h2 style={{ fontFamily: 'Amiri, serif', fontSize: 26, fontWeight: 900, color: 'var(--theme-text)', margin: 0 }}>آخر الأخبار</h2>
             <div style={{ flex: 1, height: 1, background: 'linear-gradient(to left, transparent, rgba(184,134,11,0.3))' }} />
           </div>
 
@@ -767,7 +768,9 @@ export default function HomePage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 20 }}>
               <AnimatePresence>
                 {regularNews.map((item: SiteNews) => (
-                  <NewsCard key={item.id} item={item} isAdmin={isAdmin} onEdit={handleEditNews} onDelete={deleteNews} />
+                  <React.Fragment key={item.id}>
+                    <NewsCard item={item} isAdmin={isAdmin} onEdit={handleEditNews} onDelete={deleteNews} />
+                  </React.Fragment>
                 ))}
               </AnimatePresence>
             </div>
@@ -778,7 +781,7 @@ export default function HomePage() {
         <section style={{ marginBottom: 48 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
             <BookOpen size={18} style={{ color: '#b8860b' }} />
-            <h2 style={{ fontFamily: 'Amiri, serif', fontSize: 26, fontWeight: 900, color: '#1e293b', margin: 0 }}>أحاديث في النسب والصلة</h2>
+            <h2 style={{ fontFamily: 'Amiri, serif', fontSize: 26, fontWeight: 900, color: 'var(--theme-text)', margin: 0 }}>أحاديث في النسب والصلة</h2>
             <div style={{ flex: 1, height: 1, background: 'linear-gradient(to left, transparent, rgba(184,134,11,0.3))' }} />
           </div>
 
@@ -792,7 +795,9 @@ export default function HomePage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 24 }}>
               <AnimatePresence>
                 {hadiths.map((item: SiteHadith) => (
-                  <HadithCard key={item.id} item={item} isAdmin={isAdmin} onEdit={handleEditHadith} onDelete={deleteHadith} />
+                  <React.Fragment key={item.id}>
+                    <HadithCard item={item} isAdmin={isAdmin} onEdit={handleEditHadith} onDelete={deleteHadith} />
+                  </React.Fragment>
                 ))}
               </AnimatePresence>
             </div>
@@ -804,18 +809,18 @@ export default function HomePage() {
           <section>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
               <Bell size={18} style={{ color: '#b8860b' }} />
-              <h2 style={{ fontFamily: 'Amiri, serif', fontSize: 26, fontWeight: 900, color: '#1e293b', margin: 0 }}>الإعلانات والتنبيهات</h2>
+              <h2 style={{ fontFamily: 'Amiri, serif', fontSize: 26, fontWeight: 900, color: 'var(--theme-text)', margin: 0 }}>الإعلانات والتنبيهات</h2>
               <div style={{ flex: 1, height: 1, background: 'linear-gradient(to left, transparent, rgba(184,134,11,0.3))' }} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {tickers.filter(t => t.active).map((item, i) => (
                 <motion.div key={item.id} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}
-                  style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 18px', background: '#fff', borderRadius: 16, border: '1px solid #f0ebe0', boxShadow: '0 2px 12px rgba(0,0,0,0.05)' }}>
+                  style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 18px', background: 'var(--theme-card)', borderRadius: 16, border: '1px solid var(--theme-border-soft)', boxShadow: '0 2px 12px rgba(0,0,0,0.05)' }}>
                   <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #b8860b, #d4a520)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Bell size={16} style={{ color: '#fff' }} />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <p style={{ fontFamily: 'Amiri, serif', fontSize: 16, color: '#1e293b', margin: 0, direction: 'rtl', lineHeight: 1.6 }}>{item.text}</p>
+                    <p style={{ fontFamily: 'Amiri, serif', fontSize: 16, color: 'var(--theme-text)', margin: 0, direction: 'rtl', lineHeight: 1.6 }}>{item.text}</p>
                   </div>
                   {isAdmin && (
                     <button onClick={() => { setActiveTab('ticker'); setDrawerOpen(true); }}
