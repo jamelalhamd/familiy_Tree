@@ -323,7 +323,13 @@ export default function DataEntry() {
       };
 
       const docRef = await addDoc(collection(db, 'individuals'), newIndividual);
-      
+
+      // If adding as a father for an existing individual, link them
+      const childId = searchParams.get('childId');
+      if (childId) {
+        await updateDoc(doc(db, 'individuals', childId), { fatherId: docRef.id });
+      }
+
       setSubmitStatus('success');
       reset();
       setTimeout(() => {
@@ -377,6 +383,14 @@ export default function DataEntry() {
             <Info size={20} />
             <div>
               <p className="font-bold text-sm">أنت تقوم بإضافة ابن لـ: {approvedIndividuals.find(i => i.id === searchParams.get('fatherId'))?.fullName}</p>
+            </div>
+          </div>
+        )}
+        {searchParams.get('childId') && (
+          <div className="mb-8 p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-center gap-3 text-blue-700">
+            <Info size={20} />
+            <div>
+              <p className="font-bold text-sm">أنت تقوم بإضافة أب لـ: {approvedIndividuals.find(i => i.id === searchParams.get('childId'))?.fullName}</p>
             </div>
           </div>
         )}

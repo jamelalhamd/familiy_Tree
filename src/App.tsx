@@ -49,8 +49,8 @@ function NavItem({
         borderRadius: 10,
         margin: '1px 10px',
         background: isActive ? 'rgba(184,134,11,0.14)' : 'transparent',
-        color: isActive ? '#e2c97e' : '#5c6370',
-        borderRight: isActive ? '3px solid #b8860b' : '3px solid transparent',
+        color: isActive ? 'var(--heritage-gold)' : 'var(--sidebar-nav-text)',
+        borderRight: isActive ? '3px solid var(--heritage-gold)' : '3px solid transparent',
         transition: 'background 0.15s, color 0.15s, border-color 0.15s',
         textDecoration: 'none',
         fontFamily: 'Amiri, serif',
@@ -60,19 +60,19 @@ function NavItem({
       }}
       onMouseEnter={e => {
         if (!isActive) {
-          (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.04)';
-          (e.currentTarget as HTMLElement).style.color = '#9ca3af';
+          (e.currentTarget as HTMLElement).style.background = 'var(--sidebar-nav-hover)';
+          (e.currentTarget as HTMLElement).style.color = 'var(--theme-text2)';
         }
       }}
       onMouseLeave={e => {
         if (!isActive) {
           (e.currentTarget as HTMLElement).style.background = 'transparent';
-          (e.currentTarget as HTMLElement).style.color = '#5c6370';
+          (e.currentTarget as HTMLElement).style.color = 'var(--sidebar-nav-text)';
         }
       }}
     >
       <span style={{
-        color: isActive ? '#b8860b' : '#4b5563',
+        color: isActive ? 'var(--heritage-gold)' : 'var(--sidebar-nav-icon)',
         flexShrink: 0,
         transition: 'color 0.15s',
         display: 'flex',
@@ -90,7 +90,7 @@ function SidebarDivider() {
   return (
     <div style={{
       height: 1,
-      background: 'rgba(255,255,255,0.06)',
+      background: 'var(--sidebar-divider)',
       margin: '10px 18px',
     }} />
   );
@@ -218,9 +218,9 @@ export default function App() {
           style={{
             width: sidebarOpen ? (sidebarCollapsed ? SIDEBAR_ICON : SIDEBAR_FULL) : 0,
             minWidth: sidebarOpen ? (sidebarCollapsed ? SIDEBAR_ICON : SIDEBAR_FULL) : 0,
-            background: '#0e1118',
-            borderLeft: '1px solid rgba(184,134,11,0.12)',
-            transition: 'width 0.25s ease, min-width 0.25s ease',
+            background: 'var(--sidebar-bg)',
+            borderLeft: '1px solid var(--sidebar-border)',
+            transition: 'width 0.25s ease, min-width 0.25s ease, background-color 0.25s ease, border-color 0.2s ease',
             overflow: 'hidden',
             flexShrink: 0,
           }}
@@ -266,11 +266,11 @@ export default function App() {
                   <div>
                     <p style={{
                       fontFamily: 'Amiri, serif', fontWeight: 900, fontSize: 16,
-                      color: '#d4b86a', margin: 0, lineHeight: 1.2,
+                      color: 'var(--heritage-gold)', margin: 0, lineHeight: 1.2,
                     }}>
                       شجرة العائلة
                     </p>
-                    <p style={{ fontSize: 10, color: '#3d4455', margin: 0 }}>
+                    <p style={{ fontSize: 10, color: 'var(--sidebar-nav-text)', margin: 0 }}>
                       النسب والأصول
                     </p>
                   </div>
@@ -283,19 +283,19 @@ export default function App() {
                   onClick={() => setSidebarCollapsed(true)}
                   className="hidden md:flex"
                   style={{
-                    background: 'rgba(255,255,255,0.04)',
-                    border: '1px solid rgba(255,255,255,0.06)',
+                    background: 'var(--sidebar-btn-bg)',
+                    border: '1px solid var(--sidebar-btn-border)',
                     borderRadius: 8, padding: '5px 6px', cursor: 'pointer',
-                    color: '#4b5563', transition: 'background 0.15s, color 0.15s',
+                    color: 'var(--sidebar-nav-icon)', transition: 'background 0.15s, color 0.15s',
                   }}
                   title="تصغير القائمة"
                   onMouseEnter={e => {
-                    (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.08)';
-                    (e.currentTarget as HTMLElement).style.color = '#9ca3af';
+                    (e.currentTarget as HTMLElement).style.background = 'rgba(184,134,11,0.10)';
+                    (e.currentTarget as HTMLElement).style.color = 'var(--theme-text2)';
                   }}
                   onMouseLeave={e => {
-                    (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.04)';
-                    (e.currentTarget as HTMLElement).style.color = '#4b5563';
+                    (e.currentTarget as HTMLElement).style.background = 'var(--sidebar-btn-bg)';
+                    (e.currentTarget as HTMLElement).style.color = 'var(--sidebar-nav-icon)';
                   }}
                 >
                   <ChevronLeft size={15} />
@@ -307,12 +307,12 @@ export default function App() {
                   className="hidden md:flex"
                   style={{
                     background: 'transparent', border: 'none', cursor: 'pointer',
-                    color: '#4b5563', padding: '4px', borderRadius: 6,
+                    color: 'var(--sidebar-nav-icon)', padding: '4px', borderRadius: 6,
                     transition: 'color 0.15s',
                   }}
                   title="توسيع القائمة"
-                  onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = '#9ca3af')}
-                  onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = '#4b5563')}
+                  onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--theme-text2)')}
+                  onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--sidebar-nav-icon)')}
                 >
                   <ChevronRight size={15} />
                 </button>
@@ -340,7 +340,7 @@ export default function App() {
                   <SidebarDivider />
                   {!sidebarCollapsed && (
                     <p style={{
-                      fontSize: 10, fontWeight: 700, color: '#3d4455',
+                      fontSize: 10, fontWeight: 700, color: 'var(--sidebar-nav-text)',
                       padding: '4px 22px', textTransform: 'uppercase', letterSpacing: '0.08em',
                     }}>
                       الإدارة
@@ -376,9 +376,9 @@ export default function App() {
                   justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
                   width: '100%', padding: sidebarCollapsed ? '10px 0' : '9px 10px',
                   borderRadius: 10, margin: sidebarCollapsed ? '2px 10px' : '2px 0',
-                  background: 'rgba(255,255,255,0.03)',
-                  border: '1px solid rgba(255,255,255,0.06)',
-                  cursor: 'pointer', color: '#5c6370',
+                  background: 'var(--sidebar-btn-bg)',
+                  border: '1px solid var(--sidebar-btn-border)',
+                  cursor: 'pointer', color: 'var(--sidebar-nav-text)',
                   fontFamily: 'Amiri, serif', fontSize: 14, transition: 'all 0.15s',
                 }}
                 onMouseEnter={e => {
@@ -387,9 +387,9 @@ export default function App() {
                   (e.currentTarget as HTMLElement).style.borderColor = 'rgba(184,134,11,0.2)';
                 }}
                 onMouseLeave={e => {
-                  (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.03)';
-                  (e.currentTarget as HTMLElement).style.color = '#5c6370';
-                  (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.06)';
+                  (e.currentTarget as HTMLElement).style.background = 'var(--sidebar-btn-bg)';
+                  (e.currentTarget as HTMLElement).style.color = 'var(--sidebar-nav-text)';
+                  (e.currentTarget as HTMLElement).style.borderColor = 'var(--sidebar-btn-border)';
                 }}
               >
                 {theme === 'light'
@@ -408,7 +408,7 @@ export default function App() {
                 }}>
                   <div style={{
                     width: 34, height: 34, borderRadius: '50%',
-                    background: '#1c2840', border: '1px solid rgba(184,134,11,0.25)',
+                    background: 'var(--sidebar-avatar-bg)', border: '1px solid rgba(184,134,11,0.25)',
                     overflow: 'hidden', flexShrink: 0, display: 'flex',
                     alignItems: 'center', justifyContent: 'center',
                   }}>
@@ -419,12 +419,12 @@ export default function App() {
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{
-                      fontSize: 13, fontWeight: 700, color: '#c8d0e0',
+                      fontSize: 13, fontWeight: 700, color: 'var(--theme-text)',
                       margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                     }}>
                       {user.displayName}
                     </p>
-                    <p style={{ fontSize: 10, color: '#3d4455', margin: 0 }}>
+                    <p style={{ fontSize: 10, color: 'var(--sidebar-nav-text)', margin: 0 }}>
                       {isAdmin ? 'مسؤول النظام' : 'مستخدم'}
                     </p>
                   </div>
@@ -442,11 +442,11 @@ export default function App() {
                   width: '100%', padding: sidebarCollapsed ? '10px 0' : '9px 10px',
                   borderRadius: 10, marginTop: 4,
                   background: 'transparent', border: 'none', cursor: 'pointer',
-                  color: '#3d4455', fontFamily: 'Amiri, serif', fontSize: 14,
+                  color: 'var(--sidebar-nav-text)', fontFamily: 'Amiri, serif', fontSize: 14,
                   transition: 'color 0.15s',
                 }}
                 onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = '#e05252')}
-                onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = '#3d4455')}
+                onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--sidebar-nav-text)')}
               >
                 <LogOut size={16} style={{ flexShrink: 0 }} />
                 {!sidebarCollapsed && <span>تسجيل الخروج</span>}
@@ -459,9 +459,10 @@ export default function App() {
         <header
           className="md:hidden sticky top-0 z-50 no-print flex items-center justify-between px-4 py-3"
           style={{
-            background: '#0e1118',
-            borderBottom: '1px solid rgba(184,134,11,0.12)',
+            background: 'var(--sidebar-bg)',
+            borderBottom: '1px solid var(--sidebar-border)',
             borderTop: '2px solid #b8860b',
+            transition: 'background-color 0.25s ease, border-color 0.2s ease',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -473,14 +474,14 @@ export default function App() {
             }}>
               ش
             </div>
-            <span style={{ fontFamily: 'Amiri, serif', fontWeight: 900, fontSize: 16, color: '#d4b86a' }}>
+            <span style={{ fontFamily: 'Amiri, serif', fontWeight: 900, fontSize: 16, color: 'var(--heritage-gold)' }}>
               شجرة العائلة
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
               onClick={() => setTheme(t => t === 'light' ? 'dark' : 'light')}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#5c6370', padding: 4 }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sidebar-nav-text)', padding: 4 }}
             >
               {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
             </button>
@@ -501,9 +502,10 @@ export default function App() {
               onClick={() => setSidebarOpen(true)}
               className="hidden md:flex fixed top-4 right-4 z-50 items-center gap-2 px-3 py-2 rounded-xl no-print"
               style={{
-                background: '#0e1118', border: '1px solid rgba(184,134,11,0.2)',
+                background: 'var(--sidebar-bg)', border: '1px solid var(--sidebar-border)',
                 color: '#b8860b', cursor: 'pointer', fontSize: 13,
-                fontFamily: 'Amiri, serif', boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
+                fontFamily: 'Amiri, serif', boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
+                transition: 'background-color 0.25s ease, border-color 0.2s ease',
               }}
             >
               <Menu size={18} />

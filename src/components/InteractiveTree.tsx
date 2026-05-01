@@ -72,7 +72,7 @@ const DEFAULT_CUSTOMIZATION: TreeCustomization = {
   lineColor: '#3b6fd4', lineWidth: 5, lineStyle: 'solid',
   bgImage: '', hierScale: 1, indScale: 1,
   hierFontColor: '#ffffff', indFontColor: '#ffffff',
-  hierFontSizePct: 100, indFontSizePct: 100,
+  hierFontSizePct: 100, indFontSizePct: 250,
   hGap: 120, vGap: 200, showTypeLabel: true, showProfession: true,
   nodeShape: 'rect', bgMapOverlay: false,
 };
@@ -180,6 +180,20 @@ const VTreeCard = React.memo(({
         : C.hierBg;
       return (
         <div className="relative flex flex-col items-center">
+          {/* Ancestor toggle — top edge of node */}
+          <button onClick={(e) => { e.stopPropagation(); onToggleFocus(); }}
+            style={{
+              position: 'absolute', top: -20, left: '50%', transform: 'translateX(-50%)',
+              zIndex: 20, width: 40, height: 40, flexShrink: 0, borderRadius: '50%', cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: isFocused ? '#1d4ed8' : '#dc2626', color: '#fff',
+              border: `3px solid ${isFocused ? '#93c5fd' : '#fca5a5'}`,
+              boxShadow: isFocused ? '0 0 18px #1d4ed877, 0 3px 10px rgba(0,0,0,0.55)' : '0 0 18px #dc262677, 0 3px 10px rgba(0,0,0,0.55)',
+              transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
+            }}
+            title={isFocused ? 'إظهار الأسلاف' : 'إخفاء الأسلاف'}>
+            {isFocused ? <Plus size={22} /> : <Minus size={22} />}
+          </button>
           <div className="relative cursor-pointer select-none node-box" style={{ width: dW, height: dH }}
             onClick={() => onSelect(node)}>
             {/* Border diamond */}
@@ -213,31 +227,25 @@ const VTreeCard = React.memo(({
             </div>
             {/* Action buttons (outside diamond, top-right corner) */}
             <div style={{ position: 'absolute', top: -2, right: -2, display: 'flex', gap: 4, zIndex: 10 }}>
-              <button onClick={(e) => { e.stopPropagation(); onToggleFocus(); }}
-                style={{
-                  width: 20, height: 20, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: isFocused ? C.accentColor : 'rgba(20,20,20,0.7)', color: '#fff',
-                  border: `1px solid ${isFocused ? C.accentColor : 'rgba(255,255,255,0.25)'}`
-                }} title="تركيز">
-                <ArrowUpDown size={8} />
-              </button>
               <button onClick={(e) => { e.stopPropagation(); onAdd(node); }}
                 style={{
-                  width: 20, height: 20, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  width: 22, height: 22, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   background: '#10b981', color: '#fff', border: '1px solid #047857'
                 }} title="إضافة">
-                <Plus size={8} />
+                <Plus size={9} />
               </button>
             </div>
           </div>
           {hasChildren && (
             <button onClick={(e) => { e.stopPropagation(); onToggleChildren(); }}
               style={{
-                width: 24, height: 24, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: isExpanded ? '#2a2a2a' : C.accentColor, color: isExpanded ? '#888' : '#fff',
-                border: `1.5px solid ${isExpanded ? '#444' : C.accentColor}`, boxShadow: isExpanded ? 'none' : `0 3px 10px ${C.accentColor}55`
+                width: 44, height: 44, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: isExpanded ? '#1e293b' : '#16a34a', color: '#fff',
+                border: `3px solid ${isExpanded ? '#475569' : '#4ade80'}`,
+                boxShadow: isExpanded ? '0 2px 10px rgba(0,0,0,0.45)' : '0 4px 18px #16a34a66',
+                transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
               }}>
-              {isExpanded ? <Minus size={10} /> : <Plus size={10} />}
+              {isExpanded ? <Minus size={20} /> : <Plus size={20} />}
             </button>
           )}
           {isExpanded && hasChildren && (
@@ -249,6 +257,20 @@ const VTreeCard = React.memo(({
 
     return (
       <div className="relative flex flex-col items-center">
+        {/* Ancestor toggle — top edge of node */}
+        <button onClick={(e) => { e.stopPropagation(); onToggleFocus(); }}
+          style={{
+            position: 'absolute', top: -20, left: '50%', transform: 'translateX(-50%)',
+            zIndex: 20, width: 40, height: 40, flexShrink: 0, borderRadius: '50%', cursor: 'pointer',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: isFocused ? '#1d4ed8' : '#dc2626', color: '#fff',
+            border: `3px solid ${isFocused ? '#93c5fd' : '#fca5a5'}`,
+            boxShadow: isFocused ? '0 0 18px #1d4ed877, 0 3px 10px rgba(0,0,0,0.55)' : '0 0 18px #dc262677, 0 3px 10px rgba(0,0,0,0.55)',
+            transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
+          }}
+          title={isFocused ? 'إظهار الأسلاف' : 'إخفاء الأسلاف'}>
+          {isFocused ? <Plus size={22} /> : <Minus size={22} />}
+        </button>
         <motion.div layout whileHover={{ y: -3, transition: { duration: 0.15 } }}
           className="relative overflow-hidden cursor-pointer select-none node-box"
           style={{
@@ -282,21 +304,12 @@ const VTreeCard = React.memo(({
 
           {/* Action buttons */}
           <div style={{ position: 'absolute', top: 10, left: 10, display: 'flex', gap: 5, zIndex: 10 }}>
-            <button onClick={(e) => { e.stopPropagation(); onToggleFocus(); }}
-              style={{
-                width: 24, height: 24, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: isFocused ? C.accentColor : 'rgba(255,255,255,0.13)', color: '#fff',
-                border: `1px solid ${isFocused ? C.accentColor : 'rgba(255,255,255,0.22)'}`,
-                boxShadow: '0 2px 6px rgba(0,0,0,0.3)'
-              }} title="تركيز">
-              <ArrowUpDown size={10} />
-            </button>
             <button onClick={(e) => { e.stopPropagation(); onAdd(node); }}
               style={{
-                width: 24, height: 24, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 26, height: 26, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: '#10b981', color: '#fff', border: '1px solid #047857', boxShadow: '0 2px 6px rgba(0,0,0,0.3)'
               }} title="إضافة">
-              <Plus size={10} />
+              <Plus size={11} />
             </button>
           </div>
 
@@ -331,14 +344,14 @@ const VTreeCard = React.memo(({
         {hasChildren && (
           <button onClick={(e) => { e.stopPropagation(); onToggleChildren(); }}
             style={{
-              width: 28, height: 28, marginTop: 0, borderRadius: '50%', cursor: 'pointer',
+              width: 44, height: 44, marginTop: 0, borderRadius: '50%', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: isExpanded ? '#2a2a2a' : C.accentColor,
-              color: isExpanded ? '#888' : '#fff',
-              border: `1.5px solid ${isExpanded ? '#444' : C.accentColor}`,
-              boxShadow: isExpanded ? 'none' : `0 4px 14px ${C.accentColor}55`, transition: 'all 0.2s'
+              background: isExpanded ? '#1e293b' : '#16a34a', color: '#fff',
+              border: `3px solid ${isExpanded ? '#475569' : '#4ade80'}`,
+              boxShadow: isExpanded ? '0 2px 10px rgba(0,0,0,0.45)' : '0 4px 18px #16a34a66',
+              transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
             }}>
-            {isExpanded ? <Minus size={12} /> : <Plus size={12} />}
+            {isExpanded ? <Minus size={20} /> : <Plus size={20} />}
           </button>
         )}
         {isExpanded && hasChildren && (
@@ -370,6 +383,20 @@ const VTreeCard = React.memo(({
     const ovalBorder = isFemale ? C.indFemaleRing : C.indMaleRing;
     return (
       <div className="relative flex flex-col items-center">
+        {/* Ancestor toggle — top edge of node */}
+        <button onClick={(e) => { e.stopPropagation(); onToggleFocus(); }}
+          style={{
+            position: 'absolute', top: -20, left: '50%', transform: 'translateX(-50%)',
+            zIndex: 20, width: 40, height: 40, flexShrink: 0, borderRadius: '50%', cursor: 'pointer',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: isFocused ? '#1d4ed8' : '#dc2626', color: '#fff',
+            border: `3px solid ${isFocused ? '#93c5fd' : '#fca5a5'}`,
+            boxShadow: isFocused ? '0 0 18px #1d4ed877, 0 3px 10px rgba(0,0,0,0.55)' : '0 0 18px #dc262677, 0 3px 10px rgba(0,0,0,0.55)',
+            transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
+          }}
+          title={isFocused ? 'إظهار الأسلاف' : 'إخفاء الأسلاف'}>
+          {isFocused ? <Plus size={22} /> : <Minus size={22} />}
+        </button>
         <div className="relative cursor-pointer select-none node-box" style={{ width: ovalW, height: ovalH }}
           onClick={() => onSelect(node)}>
           {/* Oval pill background */}
@@ -399,35 +426,30 @@ const VTreeCard = React.memo(({
           </div>
           {/* Action buttons */}
           <div style={{ position: 'absolute', top: -2, right: -2, display: 'flex', gap: 3, zIndex: 10 }}>
-            <button onClick={(e) => { e.stopPropagation(); onToggleFocus(); }}
-              style={{
-                width: 18, height: 18, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: isFocused ? C.accentColor : 'rgba(20,20,20,0.7)', color: '#fff', border: 'none'
-              }} title="تركيز">
-              <ArrowUpDown size={7} />
-            </button>
             <button onClick={(e) => { e.stopPropagation(); onAdd(node); }}
               style={{
-                width: 18, height: 18, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 20, height: 20, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: '#059669', color: '#fff', border: 'none'
               }} title="إضافة ابن">
-              <Plus size={7} />
+              <Plus size={8} />
             </button>
           </div>
         </div>
         {hasChildren && (
           <button onClick={(e) => { e.stopPropagation(); onToggleChildren(); }}
             style={{
-              position: 'absolute', bottom: -14, width: 22, height: 22, borderRadius: '50%', cursor: 'pointer',
+              position: 'absolute', bottom: -22, width: 44, height: 44, borderRadius: '50%', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: isExpanded ? '#2a2a2a' : C.accentColor, color: '#fff',
-              border: `1.5px solid ${isExpanded ? '#444' : C.accentColor}`
+              background: isExpanded ? '#1e293b' : '#16a34a', color: '#fff',
+              border: `3px solid ${isExpanded ? '#475569' : '#4ade80'}`,
+              boxShadow: isExpanded ? '0 2px 10px rgba(0,0,0,0.45)' : '0 4px 18px #16a34a66',
+              transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
             }}>
-            {isExpanded ? <Minus size={9} /> : <Plus size={9} />}
+            {isExpanded ? <Minus size={20} /> : <Plus size={20} />}
           </button>
         )}
         {isExpanded && hasChildren && (
-          <div style={{ width: C.lineWidth, height: 70, background: lbg('v'), borderRadius: C.lineStyle === 'solid' ? 3 : 0, marginTop: 18 }} />
+          <div style={{ width: C.lineWidth, height: 70, background: lbg('v'), borderRadius: C.lineStyle === 'solid' ? 3 : 0, marginTop: 22 }} />
         )}
       </div>
     );
@@ -435,7 +457,21 @@ const VTreeCard = React.memo(({
 
   return (
     <div className="relative flex flex-col items-center">
-      <motion.div layout className="relative flex flex-col items-center" onClick={() => onSelect(node)}>
+      {/* Ancestor toggle — top edge of node */}
+      <button onClick={(e) => { e.stopPropagation(); onToggleFocus(); }}
+        style={{
+          position: 'absolute', top: -20, left: '50%', transform: 'translateX(-50%)',
+          zIndex: 20, width: 40, height: 40, flexShrink: 0, borderRadius: '50%', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: isFocused ? '#1d4ed8' : '#dc2626', color: '#fff',
+          border: `3px solid ${isFocused ? '#93c5fd' : '#fca5a5'}`,
+          boxShadow: isFocused ? '0 0 18px #1d4ed877, 0 3px 10px rgba(0,0,0,0.55)' : '0 0 18px #dc262677, 0 3px 10px rgba(0,0,0,0.55)',
+          transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
+        }}
+        title={isFocused ? 'إظهار الأسلاف' : 'إخفاء الأسلاف'}>
+        {isFocused ? <Plus size={22} /> : <Minus size={22} />}
+      </button>
+      <motion.div layout className="relative flex flex-col items-center cursor-pointer" onClick={() => onSelect(node)}>
 
         {/* Avatar circle */}
         <div style={{
@@ -455,21 +491,12 @@ const VTreeCard = React.memo(({
           }} />
           {/* Action buttons */}
           <div style={{ position: 'absolute', top: 4, right: 4, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <button onClick={(e) => { e.stopPropagation(); onToggleFocus(); }}
-              style={{
-                width: 22, height: 22, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: isFocused ? C.accentColor : 'rgba(20,20,20,0.75)', color: '#fff',
-                border: `1px solid ${isFocused ? C.accentColor : 'rgba(255,255,255,0.3)'}`,
-                boxShadow: '0 2px 6px rgba(0,0,0,0.4)'
-              }} title="تركيز">
-              <ArrowUpDown size={9} />
-            </button>
             <button onClick={(e) => { e.stopPropagation(); onAdd(node); }}
               style={{
-                width: 22, height: 22, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 24, height: 24, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: '#059669', color: '#fff', border: '1px solid #047857', boxShadow: '0 2px 6px rgba(0,0,0,0.4)'
               }} title="إضافة ابن">
-              <Plus size={9} />
+              <Plus size={10} />
             </button>
           </div>
         </div>
@@ -507,13 +534,14 @@ const VTreeCard = React.memo(({
         {hasChildren && (
           <button onClick={(e) => { e.stopPropagation(); onToggleChildren(); }}
             style={{
-              position: 'absolute', bottom: -14, width: 26, height: 26, borderRadius: '50%', cursor: 'pointer',
+              position: 'absolute', bottom: -22, width: 44, height: 44, borderRadius: '50%', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: isExpanded ? '#2a2a2a' : C.accentColor, color: '#fff',
-              border: `1.5px solid ${isExpanded ? '#444' : C.accentColor}`,
-              boxShadow: isExpanded ? 'none' : `0 4px 10px ${C.accentColor}55`
+              background: isExpanded ? '#1e293b' : '#16a34a', color: '#fff',
+              border: `3px solid ${isExpanded ? '#475569' : '#4ade80'}`,
+              boxShadow: isExpanded ? '0 2px 10px rgba(0,0,0,0.45)' : '0 4px 18px #16a34a66',
+              transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
             }}>
-            {isExpanded ? <Minus size={10} /> : <Plus size={10} />}
+            {isExpanded ? <Minus size={20} /> : <Plus size={20} />}
           </button>
         )}
       </motion.div>
@@ -565,6 +593,7 @@ const VRecursiveNode = ({ node, expandedMap, focusedNodeId, onToggleChildren, on
           )}
           {node.children.map((child) => (
             <div key={child.id} className="relative">
+              {/* vertical line from horizontal bar to child */}
               <div className="absolute -top-16 left-1/2 -translate-x-1/2"
                 style={{ width: C.lineWidth, height: 64, background: lbg('v') }} />
               <VRecursiveNode key={child.id} node={child} expandedMap={expandedMap}
@@ -655,6 +684,7 @@ export default function InteractiveTree() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const vtTreeContentRef = useRef<HTMLDivElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
+  const savedTreeScroll = useRef<{ left: number; top: number } | null>(null);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!scrollContainerRef.current) return;
@@ -788,6 +818,7 @@ export default function InteractiveTree() {
     allApprovedIndividuals.forEach(ind => {
       const n: VHierarchyNode = { id: ind.id!, name: ind.fullName, type: 'individual', data: ind, children: [], depth: 4 };
       indMap.set(n.id, n);
+      nodeMap.set(n.id, n);
     });
 
     // Link individuals
@@ -894,11 +925,40 @@ export default function InteractiveTree() {
     return vtHierarchy.roots;
   }, [vtHierarchy, selectedNodeId]);
 
-  const vtToggleChildren = useCallback((id: string) => setExpanded(p => ({ ...p, [id]: !p[id] })), []);
-  const vtToggleFocus = useCallback((id: string) => setSelectedNodeId(p => p === id ? null : id), []);
+  const pageTitle = useMemo(() => {
+    if (vtRootsToRender.length === 0) return '';
+    const root = vtRootsToRender[0];
+    const prefix = root.type === 'tribe' ? 'شجرة قبيلة' :
+                   root.type === 'clan' ? 'شجرة عشيرة' :
+                   root.type === 'branch' ? 'شجرة فخذ' :
+                   'شجرة عائلة';
+    const firstName = root.name.split(' ')[0];
+    const displayName = (root.type === 'individual' || root.type === 'family')
+      ? `ال${firstName}`
+      : firstName;
+    return `${prefix} ${displayName}`;
+  }, [vtRootsToRender]);
+
+  const vtToggleChildren = useCallback((id: string) => {
+    setExpanded(p => ({ ...p, [id]: !p[id] }));
+    centerOnRoot();
+  }, [centerOnRoot]);
+
+  const vtToggleFocus = useCallback((id: string) => {
+    setSelectedNodeId(p => p === id ? null : id);
+    centerOnRoot();
+  }, [centerOnRoot]);
   const handleSelectVNode = useCallback((node: VHierarchyNode) => setActiveTooltipNode(node), []);
 
+  const saveScrollState = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (container) {
+      sessionStorage.setItem('tree_return_scroll', JSON.stringify({ left: container.scrollLeft, top: container.scrollTop }));
+    }
+  }, []);
+
   const handleAddFromTree = useCallback((node: VHierarchyNode) => {
+    saveScrollState();
     let params = new URLSearchParams();
     if (node.type === 'individual') {
       const d = node.data;
@@ -931,7 +991,19 @@ export default function InteractiveTree() {
       }
     }
     navigate(`/add?${params.toString()}`);
-  }, [allClans, allBranches, navigate]);
+  }, [allClans, allBranches, navigate, saveScrollState]);
+
+  const handleAddFatherFromTree = useCallback((node: VHierarchyNode) => {
+    saveScrollState();
+    const d = node.data;
+    const params = new URLSearchParams();
+    params.set('childId', node.id);
+    if (d.tribeId) params.set('tribeId', d.tribeId);
+    if (d.clanId) params.set('clanId', d.clanId);
+    if (d.branchId) params.set('branchId', d.branchId);
+    if (d.familyId) params.set('familyId', d.familyId);
+    navigate(`/add?${params.toString()}`);
+  }, [navigate, saveScrollState]);
 
   const downloadVTree = useCallback(async (format: 'png' | 'pdf-a3' | 'pdf-a4') => {
     if (vtRootsToRender.length === 0) {
@@ -1580,6 +1652,41 @@ export default function InteractiveTree() {
     return counts;
   }, [allApprovedIndividuals, searchParams]);
 
+  // Compute maternal uncles for the active info card
+  const maternalUncles = useMemo(() => {
+    if (!activeTooltipNode || activeTooltipNode.type !== 'individual') return [];
+    const motherId = activeTooltipNode.data?.motherId as string | undefined;
+    if (!motherId) return [];
+    const mother = allApprovedIndividuals.find(i => i.id === motherId);
+    if (!mother?.fatherId) return [];
+    return allApprovedIndividuals.filter(
+      i => i.fatherId === mother.fatherId && i.gender === 'male' && i.id !== mother.id
+    );
+  }, [activeTooltipNode, allApprovedIndividuals]);
+
+  // On mount: read saved scroll position from sessionStorage (set when navigating to /add)
+  useEffect(() => {
+    const saved = sessionStorage.getItem('tree_return_scroll');
+    if (saved) {
+      sessionStorage.removeItem('tree_return_scroll');
+      savedTreeScroll.current = JSON.parse(saved);
+    }
+  }, []);
+
+  // Once tree data is rendered, restore the saved scroll position
+  useEffect(() => {
+    if (vtRootsToRender.length > 0 && savedTreeScroll.current) {
+      const { left, top } = savedTreeScroll.current;
+      savedTreeScroll.current = null;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const container = scrollContainerRef.current;
+          if (container) container.scrollTo({ top, left, behavior: 'instant' });
+        });
+      });
+    }
+  }, [vtRootsToRender]);
+
   return (
     <div className="flex flex-col gap-6 min-h-screen" dir="rtl">
       {/* Top Navigation Bar */}
@@ -1710,27 +1817,15 @@ export default function InteractiveTree() {
                 const container = scrollContainerRef.current;
                 const content = vtTreeContentRef.current;
                 if (container && content) {
-                  // Find the first node box to center on it
                   const firstNode = content.querySelector('.node-box');
                   if (firstNode) {
                     const nodeRect = firstNode.getBoundingClientRect();
                     const containerRect = container.getBoundingClientRect();
-
-                    // Goal: make the center of the node aligned with center of the container
                     const scrollLeft = container.scrollLeft + (nodeRect.left + nodeRect.width / 2) - (containerRect.left + containerRect.width / 2);
-
-                    container.scrollTo({
-                      top: 0,
-                      left: scrollLeft,
-                      behavior: 'smooth'
-                    });
+                    container.scrollTo({ top: 0, left: scrollLeft, behavior: 'smooth' });
                   } else {
                     const centerScrollLeft = (content.scrollWidth - container.clientWidth) / 2;
-                    container.scrollTo({
-                      top: 0,
-                      left: centerScrollLeft,
-                      behavior: 'smooth'
-                    });
+                    container.scrollTo({ top: 0, left: centerScrollLeft, behavior: 'smooth' });
                   }
                 }
               }}
@@ -1751,9 +1846,9 @@ export default function InteractiveTree() {
         </div>
       </div>
 
-      {currentTitle && (
+      {pageTitle && (
         <div className="text-center py-4">
-          <h2 className="text-6xl font-black font-amiri text-[#432818] tracking-tight drop-shadow-sm">{currentTitle}</h2>
+          <h2 className="text-6xl font-black font-amiri text-[#432818] tracking-tight drop-shadow-sm">{pageTitle}</h2>
         </div>
       )}
 
@@ -1868,6 +1963,7 @@ export default function InteractiveTree() {
             onMouseUp={handleMouseLeaveOrUp}
             onMouseMove={handleMouseMove}
             className={`absolute inset-0 overflow-auto custom-scrollbar p-20 ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+            style={{ overflowAnchor: 'none' }}
           >
             <div
               ref={vtTreeContentRef}
@@ -2313,23 +2409,71 @@ export default function InteractiveTree() {
                   <p className="text-amber-400 text-sm font-black uppercase tracking-widest">{activeTooltipNode.data?.profession || activeTooltipNode.type}</p>
                 </div>
               </div>
-              <div className="p-10 space-y-8">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-5 bg-neutral-50 rounded-3xl border border-neutral-100 text-center">
+              <div className="p-8 space-y-5 max-h-[60vh] overflow-y-auto">
+                {/* Core stats */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
                     <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-1">المستوى التعليمي</p>
-                    <p className="text-md font-bold text-neutral-900">{activeTooltipNode.data?.educationLevel || '-'}</p>
+                    <p className="text-sm font-bold text-neutral-900">{activeTooltipNode.data?.educationLevel || '-'}</p>
                   </div>
-                  <div className="p-5 bg-neutral-50 rounded-3xl border border-neutral-100 text-center">
+                  <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
                     <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-1">تاريخ الميلاد</p>
-                    <p className="text-md font-bold text-neutral-900">{activeTooltipNode.data?.dateOfBirth || '-'}</p>
+                    <p className="text-sm font-bold text-neutral-900">{activeTooltipNode.data?.dateOfBirth || '-'}</p>
                   </div>
-                </div>
-                <div className="flex flex-col gap-3">
-                  {activeTooltipNode.type === 'individual' && (
-                    <button onClick={() => navigate(`/member-profile/${activeTooltipNode.id}`)} className="w-full py-4 bg-neutral-900 text-white rounded-2xl font-black shadow-lg hover:bg-black transition-all">الملف الكامل</button>
+                  {activeTooltipNode.data?.dateOfDeath && (
+                    <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
+                      <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-1">تاريخ الوفاة</p>
+                      <p className="text-sm font-bold text-neutral-900">{activeTooltipNode.data.dateOfDeath}</p>
+                    </div>
                   )}
-                  <button onClick={() => handleAddFromTree(activeTooltipNode)} className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black shadow-lg hover:bg-emerald-700 transition-all flex items-center justify-center gap-2">
-                    <Plus size={20} /> إضافة ابن
+                  {activeTooltipNode.data?.residence && (
+                    <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
+                      <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-1">مكان الإقامة</p>
+                      <p className="text-sm font-bold text-neutral-900">{activeTooltipNode.data.residence}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Life overview / bio */}
+                {activeTooltipNode.type === 'individual' && (activeTooltipNode.data?.bio || activeTooltipNode.data?.notes) && (
+                  <div className="p-5 bg-amber-50 rounded-2xl border border-amber-100">
+                    <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-2">نبذة عن حياته</p>
+                    <p className="text-sm text-neutral-700 leading-relaxed font-medium">
+                      {activeTooltipNode.data.bio || activeTooltipNode.data.notes}
+                    </p>
+                  </div>
+                )}
+
+                {/* Maternal uncles */}
+                {activeTooltipNode.type === 'individual' && maternalUncles.length > 0 && (
+                  <div className="p-5 bg-indigo-50 rounded-2xl border border-indigo-100">
+                    <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-3">الأخوال</p>
+                    <div className="flex flex-wrap gap-2">
+                      {maternalUncles.map(uncle => (
+                        <button
+                          key={uncle.id}
+                          onClick={() => { setActiveTooltipNode(null); navigate(`/member-profile/${uncle.id}`); }}
+                          className="px-3 py-1.5 bg-white text-neutral-800 text-sm font-bold rounded-xl border border-indigo-200 hover:bg-indigo-100 transition-all"
+                        >
+                          {uncle.fullName}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="flex flex-col gap-3 pt-1">
+                  {activeTooltipNode.type === 'individual' && (
+                    <button onClick={() => { setActiveTooltipNode(null); navigate(`/member-profile/${activeTooltipNode.id}`); }} className="w-full py-3.5 bg-neutral-900 text-white rounded-2xl font-black shadow-lg hover:bg-black transition-all">الملف الكامل</button>
+                  )}
+                  {activeTooltipNode.type === 'individual' && !activeTooltipNode.data?.fatherId && (
+                    <button onClick={() => { setActiveTooltipNode(null); handleAddFatherFromTree(activeTooltipNode); }} className="w-full py-3.5 bg-blue-600 text-white rounded-2xl font-black shadow-lg hover:bg-blue-700 transition-all flex items-center justify-center gap-2">
+                      <UserPlus size={18} /> إضافة أب
+                    </button>
+                  )}
+                  <button onClick={() => { setActiveTooltipNode(null); handleAddFromTree(activeTooltipNode); }} className="w-full py-3.5 bg-emerald-600 text-white rounded-2xl font-black shadow-lg hover:bg-emerald-700 transition-all flex items-center justify-center gap-2">
+                    <Plus size={18} /> إضافة ابن
                   </button>
                 </div>
               </div>

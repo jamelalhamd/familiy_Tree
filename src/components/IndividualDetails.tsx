@@ -4,7 +4,7 @@ import { doc, getDoc, collection, query, where, onSnapshot, addDoc, serverTimest
 import { Individual, Comment, EducationLevel } from '../types';
 import { User, Calendar, MapPin, Briefcase, GraduationCap, MessageSquare, Send, ArrowRight, Clock, ShieldCheck, Users, TreePine, Edit, Image as ImageIcon, Trash2, AlertTriangle, Phone, ChevronLeft, Stethoscope, Ruler, BookOpen, School, Book } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { updateDoc } from 'firebase/firestore';
+import { updateDoc, deleteDoc } from 'firebase/firestore';
 
 export default function IndividualDetails() {
   const { id } = useParams<{ id: string }>();
@@ -72,25 +72,25 @@ export default function IndividualDetails() {
   }, []);
 
   const handleDelete = async () => {
-    if (!id) return;
+    if (!id || !individual) return;
     try {
       if (isAdmin) {
-        // Admins can delete immediately
-        await updateDoc(doc(db, 'individuals', id), {
-          status: 'rejected', // Or just deleteDoc, but status rejected hides it
-          isDeleted: true,
-          updatedAt: serverTimestamp()
-        });
-        alert('تم حذف الفرد بنجاح.');
+        await deleteDoc(doc(db, 'individuals', id));
       } else {
-        // Users request deletion
         await updateDoc(doc(db, 'individuals', id), {
           status: 'delete_pending',
           updatedAt: serverTimestamp()
         });
-        alert('تم إرسال طلب الحذف للمسؤول بنجاح.');
       }
-      navigate('/');
+
+      const parentId = individual.fatherId || individual.motherId;
+      if (parentId) {
+        navigate(`/interactive?individualId=${parentId}`);
+      } else if (individual.familyId) {
+        navigate(`/interactive?familyId=${individual.familyId}`);
+      } else {
+        navigate('/interactive');
+      }
     } catch (error) {
       console.error('Error deleting individual:', error);
       alert('حدث خطأ أثناء محاولة الحذف.');
@@ -521,6 +521,47 @@ export default function IndividualDetails() {
           )}
         </div>
       </div>
+
+      {/* Delete confirmation modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-red-100">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-12 h-12 bg-red-100 rounded-2xl flex items-center justify-center shrink-0">
+                <AlertTriangle size={24} className="text-red-600" />
+              </div>
+              <div>
+                <h3 className="text-xl font-black text-neutral-900">
+                  {isAdmin ? 'تأكيد الحذف' : 'تأكيد طلب الحذف'}
+                </h3>
+                <p className="text-sm text-neutral-500">
+                  {isAdmin ? 'هذا الإجراء لا يمكن التراجع عنه' : 'سيتم إرسال طلبك للمسؤول'}
+                </p>
+              </div>
+            </div>
+            <p className="text-neutral-700 mb-8 text-base leading-relaxed">
+              {isAdmin
+                ? `هل أنت متأكد من حذف "${individual.fullName}"؟ سيتم إخفاء هذا السجل نهائياً.`
+                : `هل تريد إرسال طلب حذف "${individual.fullName}"؟ سيقوم المسؤول بمراجعة طلبك.`
+              }
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                className="flex-1 px-6 py-3 bg-neutral-100 text-neutral-900 rounded-xl font-bold hover:bg-neutral-200 transition-all"
+              >
+                إلغاء
+              </button>
+              <button
+                onClick={() => { setShowDeleteConfirm(false); handleDelete(); }}
+                className="flex-1 px-6 py-3 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 shadow-lg shadow-red-200 transition-all"
+              >
+                {isAdmin ? 'حذف' : 'إرسال الطلب'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -46,8 +46,19 @@
   --heritage-muted:       var(--heritage-gold-deep);
   --heritage-border:      var(--heritage-gold-pale);
   --heritage-border-soft: var(--theme-border);
-  --heritage-sidebar:     #0e1118;
-  --heritage-sidebar2:    #1a2030;
+  --heritage-sidebar:     #f5ede0;
+  --heritage-sidebar2:    #ede3d0;
+
+  /* Sidebar-specific tokens (light) */
+  --sidebar-bg:          #f5ede0;
+  --sidebar-border:      rgba(184,134,11,0.20);
+  --sidebar-nav-text:    #5a4030;
+  --sidebar-nav-hover:   rgba(0,0,0,0.05);
+  --sidebar-nav-icon:    #8a6040;
+  --sidebar-divider:     rgba(0,0,0,0.08);
+  --sidebar-btn-bg:      rgba(0,0,0,0.04);
+  --sidebar-btn-border:  rgba(0,0,0,0.10);
+  --sidebar-avatar-bg:   #e8d5b0;
 }
 
 /* ── Dark Theme ──────────────────────────────────────────────────────────── */
@@ -81,6 +92,17 @@
   --heritage-sidebar2:    #0d1117;
   --heritage-dark:        #f1e6c8;
   --heritage-mid:         #e2d5b5;
+
+  /* Sidebar-specific tokens (dark) */
+  --sidebar-bg:          #0e1118;
+  --sidebar-border:      rgba(184,134,11,0.12);
+  --sidebar-nav-text:    #5c6370;
+  --sidebar-nav-hover:   rgba(255,255,255,0.04);
+  --sidebar-nav-icon:    #4b5563;
+  --sidebar-divider:     rgba(255,255,255,0.06);
+  --sidebar-btn-bg:      rgba(255,255,255,0.03);
+  --sidebar-btn-border:  rgba(255,255,255,0.06);
+  --sidebar-avatar-bg:   #1c2840;
 }
 
 /* ── Smooth theme transitions ────────────────────────────────────────────── */
