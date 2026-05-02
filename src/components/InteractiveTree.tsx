@@ -12,6 +12,19 @@ import { jsPDF } from 'jspdf';
 // --- Vertical Tree Types ---
 type VNodeType = 'tribe' | 'clan' | 'branch' | 'family' | 'individual';
 
+// Returns true when the node already has a parent assigned (so "Add Father" should be hidden)
+const nodeHasFather = (node: VHierarchyNode): boolean => {
+  const d = node.data;
+  switch (node.type) {
+    case 'individual': return !!d?.fatherId;
+    case 'family':     return !!d?.branchId;
+    case 'branch':     return !!d?.clanId;
+    case 'clan':       return !!d?.tribeId;
+    case 'tribe':      return true; // tribes are root entities — no parent concept
+    default:           return true;
+  }
+};
+
 interface VHierarchyNode {
   id: string;
   name: string;
@@ -186,9 +199,9 @@ const VTreeCard = React.memo(({
               position: 'absolute', top: -20, left: '50%', transform: 'translateX(-50%)',
               zIndex: 20, width: 40, height: 40, flexShrink: 0, borderRadius: '50%', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: isFocused ? '#1d4ed8' : '#dc2626', color: '#fff',
-              border: `3px solid ${isFocused ? '#93c5fd' : '#fca5a5'}`,
-              boxShadow: isFocused ? '0 0 18px #1d4ed877, 0 3px 10px rgba(0,0,0,0.55)' : '0 0 18px #dc262677, 0 3px 10px rgba(0,0,0,0.55)',
+              background: isFocused ? '#7c3aed' : '#374151', color: '#fff',
+              border: `3px solid ${isFocused ? '#c4b5fd' : '#6b7280'}`,
+              boxShadow: isFocused ? '0 0 18px #7c3aed55, 0 3px 10px rgba(0,0,0,0.55)' : '0 2px 8px rgba(0,0,0,0.35)',
               transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
             }}
             title={isFocused ? 'إظهار الأسلاف' : 'إخفاء الأسلاف'}>
@@ -263,9 +276,9 @@ const VTreeCard = React.memo(({
             position: 'absolute', top: -20, left: '50%', transform: 'translateX(-50%)',
             zIndex: 20, width: 40, height: 40, flexShrink: 0, borderRadius: '50%', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: isFocused ? '#1d4ed8' : '#dc2626', color: '#fff',
-            border: `3px solid ${isFocused ? '#93c5fd' : '#fca5a5'}`,
-            boxShadow: isFocused ? '0 0 18px #1d4ed877, 0 3px 10px rgba(0,0,0,0.55)' : '0 0 18px #dc262677, 0 3px 10px rgba(0,0,0,0.55)',
+            background: isFocused ? '#7c3aed' : '#374151', color: '#fff',
+            border: `3px solid ${isFocused ? '#c4b5fd' : '#6b7280'}`,
+            boxShadow: isFocused ? '0 0 18px #7c3aed55, 0 3px 10px rgba(0,0,0,0.55)' : '0 2px 8px rgba(0,0,0,0.35)',
             transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
           }}
           title={isFocused ? 'إظهار الأسلاف' : 'إخفاء الأسلاف'}>
@@ -389,9 +402,9 @@ const VTreeCard = React.memo(({
             position: 'absolute', top: -20, left: '50%', transform: 'translateX(-50%)',
             zIndex: 20, width: 40, height: 40, flexShrink: 0, borderRadius: '50%', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: isFocused ? '#1d4ed8' : '#dc2626', color: '#fff',
-            border: `3px solid ${isFocused ? '#93c5fd' : '#fca5a5'}`,
-            boxShadow: isFocused ? '0 0 18px #1d4ed877, 0 3px 10px rgba(0,0,0,0.55)' : '0 0 18px #dc262677, 0 3px 10px rgba(0,0,0,0.55)',
+            background: isFocused ? '#7c3aed' : '#374151', color: '#fff',
+            border: `3px solid ${isFocused ? '#c4b5fd' : '#6b7280'}`,
+            boxShadow: isFocused ? '0 0 18px #7c3aed55, 0 3px 10px rgba(0,0,0,0.55)' : '0 2px 8px rgba(0,0,0,0.35)',
             transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
           }}
           title={isFocused ? 'إظهار الأسلاف' : 'إخفاء الأسلاف'}>
@@ -463,9 +476,9 @@ const VTreeCard = React.memo(({
           position: 'absolute', top: -20, left: '50%', transform: 'translateX(-50%)',
           zIndex: 20, width: 40, height: 40, flexShrink: 0, borderRadius: '50%', cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: isFocused ? '#1d4ed8' : '#dc2626', color: '#fff',
-          border: `3px solid ${isFocused ? '#93c5fd' : '#fca5a5'}`,
-          boxShadow: isFocused ? '0 0 18px #1d4ed877, 0 3px 10px rgba(0,0,0,0.55)' : '0 0 18px #dc262677, 0 3px 10px rgba(0,0,0,0.55)',
+          background: isFocused ? '#7c3aed' : '#374151', color: '#fff',
+          border: `3px solid ${isFocused ? '#c4b5fd' : '#6b7280'}`,
+          boxShadow: isFocused ? '0 0 18px #7c3aed55, 0 3px 10px rgba(0,0,0,0.55)' : '0 2px 8px rgba(0,0,0,0.35)',
           transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
         }}
         title={isFocused ? 'إظهار الأسلاف' : 'إخفاء الأسلاف'}>
@@ -582,27 +595,36 @@ const VRecursiveNode = ({ node, expandedMap, focusedNodeId, onToggleChildren, on
         isFocused={focusedNodeId === node.id}
         C={C}
       />
-      {isExpanded && node.children.length > 0 && (
-        <div className="flex justify-center gap-20 pt-16 relative">
-          {node.children.length > 1 && (
-            <div className="absolute top-0 left-1/2 -translate-x-1/2"
-              style={{
-                width: `calc(100% - ${node.children[0]?.type === 'individual' ? 310 : 340}px)`,
-                height: C.lineWidth, background: lbg('h')
-              }} />
-          )}
-          {node.children.map((child) => (
-            <div key={child.id} className="relative">
-              {/* vertical line from horizontal bar to child */}
-              <div className="absolute -top-16 left-1/2 -translate-x-1/2"
-                style={{ width: C.lineWidth, height: 64, background: lbg('v') }} />
-              <VRecursiveNode key={child.id} node={child} expandedMap={expandedMap}
-                focusedNodeId={focusedNodeId} onToggleChildren={onToggleChildren}
-                onToggleFocus={onToggleFocus} onSelect={onSelect} onAdd={onAdd} C={C} />
-            </div>
-          ))}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {isExpanded && node.children.length > 0 && (
+          <motion.div
+            key={`children-${node.id}`}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className="flex justify-center gap-20 pt-16 relative"
+          >
+            {node.children.length > 1 && (
+              <div className="absolute top-0 left-1/2 -translate-x-1/2"
+                style={{
+                  width: `calc(100% - ${node.children[0]?.type === 'individual' ? 310 : 340}px)`,
+                  height: C.lineWidth, background: lbg('h')
+                }} />
+            )}
+            {node.children.map((child) => (
+              <div key={child.id} className="relative">
+                {/* vertical line from horizontal bar to child */}
+                <div className="absolute -top-16 left-1/2 -translate-x-1/2"
+                  style={{ width: C.lineWidth, height: 64, background: lbg('v') }} />
+                <VRecursiveNode key={child.id} node={child} expandedMap={expandedMap}
+                  focusedNodeId={focusedNodeId} onToggleChildren={onToggleChildren}
+                  onToggleFocus={onToggleFocus} onSelect={onSelect} onAdd={onAdd} C={C} />
+              </div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
@@ -631,6 +653,16 @@ export default function InteractiveTree() {
   }, [searchParams]);
 
   const [activeTooltipNode, setActiveTooltipNode] = useState<VHierarchyNode | null>(null);
+  const [addFatherCtx, setAddFatherCtx] = useState<{
+    node: VHierarchyNode;
+    step: 'type' | 'mode' | 'existing';
+    selectedType: VNodeType | null;
+    search: string;
+    cascadeTribeId: string;
+    cascadeClanId: string;
+    cascadeBranchId: string;
+    cascadeFamilyId: string;
+  } | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
     const saved = localStorage.getItem('vt_tree_expanded');
     return saved ? JSON.parse(saved) : {};
@@ -742,6 +774,25 @@ export default function InteractiveTree() {
       } else {
         const centerScrollLeft = Math.max(0, (content.scrollWidth - container.clientWidth) / 2);
         container.scrollTo({ top: 0, left: centerScrollLeft, behavior: 'smooth' });
+      }
+    });
+  }, []);
+
+  // Scroll viewport to root node without touching zoom or tree state
+  const scrollToRoot = useCallback(() => {
+    requestAnimationFrame(() => {
+      const container = scrollContainerRef.current;
+      const content = vtTreeContentRef.current;
+      if (!container || !content) return;
+      const firstNode = content.querySelector('.node-box');
+      if (firstNode) {
+        const nodeRect = firstNode.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const left = container.scrollLeft + (nodeRect.left + nodeRect.width / 2) - (containerRect.left + containerRect.width / 2);
+        container.scrollTo({ top: 0, left, behavior: 'smooth' });
+      } else {
+        const left = Math.max(0, (content.scrollWidth - container.clientWidth) / 2);
+        container.scrollTo({ top: 0, left, behavior: 'smooth' });
       }
     });
   }, []);
@@ -941,13 +992,13 @@ export default function InteractiveTree() {
 
   const vtToggleChildren = useCallback((id: string) => {
     setExpanded(p => ({ ...p, [id]: !p[id] }));
-    centerOnRoot();
-  }, [centerOnRoot]);
+    scrollToRoot();
+  }, [scrollToRoot]);
 
   const vtToggleFocus = useCallback((id: string) => {
     setSelectedNodeId(p => p === id ? null : id);
-    centerOnRoot();
-  }, [centerOnRoot]);
+    scrollToRoot();
+  }, [scrollToRoot]);
   const handleSelectVNode = useCallback((node: VHierarchyNode) => setActiveTooltipNode(node), []);
 
   const saveScrollState = useCallback(() => {
@@ -1004,6 +1055,50 @@ export default function InteractiveTree() {
     if (d.familyId) params.set('familyId', d.familyId);
     navigate(`/add?${params.toString()}`);
   }, [navigate, saveScrollState]);
+
+  // Navigate to create a brand-new father entity of the chosen type
+  const handleNewFatherNavigate = useCallback((child: VHierarchyNode, fatherType: VNodeType) => {
+    saveScrollState();
+    const params = new URLSearchParams();
+    params.set('childId', child.id);
+    params.set('childType', child.type);
+    if (fatherType === 'individual') {
+      const d = child.data;
+      if (d?.tribeId)  params.set('tribeId',  d.tribeId);
+      if (d?.clanId)   params.set('clanId',   d.clanId);
+      if (d?.branchId) params.set('branchId', d.branchId);
+      if (d?.familyId) params.set('familyId', d.familyId);
+      navigate(`/add?${params.toString()}`);
+    } else {
+      navigate(`/hierarchy/${fatherType}/new?${params.toString()}`);
+    }
+    setAddFatherCtx(null);
+  }, [navigate, saveScrollState]);
+
+  // Assign an existing entity as the parent of `child` in Firestore
+  const handleAssignFather = useCallback(async (
+    child: VHierarchyNode, fatherType: VNodeType, fatherId: string
+  ) => {
+    const collMap: Record<VNodeType, string> = {
+      individual: 'individuals', tribe: 'tribes', clan: 'clans', branch: 'branches', family: 'families',
+    };
+    const fieldMap: Partial<Record<string, string>> = {
+      'individual→individual': 'fatherId',
+      'individual→family':     'familyId',
+      'individual→branch':     'branchId',
+      'individual→clan':       'clanId',
+      'individual→tribe':      'tribeId',
+      'clan→tribe':            'tribeId',
+      'branch→clan':           'clanId',
+      'family→branch':         'branchId',
+    };
+    const field = fieldMap[`${child.type}→${fatherType}`];
+    if (!field) return;
+    try {
+      await updateDoc(doc(db, collMap[child.type], child.id), { [field]: fatherId });
+    } catch { /* errors handled by existing Firestore rules */ }
+    setAddFatherCtx(null);
+  }, []);
 
   const downloadVTree = useCallback(async (format: 'png' | 'pdf-a3' | 'pdf-a4') => {
     if (vtRootsToRender.length === 0) {
@@ -1663,6 +1758,39 @@ export default function InteractiveTree() {
       i => i.fatherId === mother.fatherId && i.gender === 'male' && i.id !== mother.id
     );
   }, [activeTooltipNode, allApprovedIndividuals]);
+
+  // Header gradient + accent colour for the info modal, keyed by entity type / gender
+  const tooltipHeaderStyle = useMemo(() => {
+    if (!activeTooltipNode) return { gradient: '#1a2332', accent: '#d97706' };
+    const t = activeTooltipNode.type;
+    const isFemale = activeTooltipNode.data?.gender === 'female';
+    if (t === 'individual')
+      return isFemale
+        ? { gradient: 'linear-gradient(145deg,#4c1d95 0%,#7c3aed 100%)', accent: '#c4b5fd' }
+        : { gradient: 'linear-gradient(145deg,#1e3a5f 0%,#1d4ed8 100%)', accent: '#93c5fd' };
+    if (t === 'tribe')  return { gradient: 'linear-gradient(145deg,#431407 0%,#9a3412 100%)', accent: '#fdba74' };
+    if (t === 'clan')   return { gradient: 'linear-gradient(145deg,#14532d 0%,#15803d 100%)', accent: '#86efac' };
+    if (t === 'branch') return { gradient: 'linear-gradient(145deg,#134e4a 0%,#0d9488 100%)', accent: '#5eead4' };
+    if (t === 'family') return { gradient: 'linear-gradient(145deg,#451a03 0%,#b45309 100%)', accent: '#fcd34d' };
+    return { gradient: '#1a2332', accent: '#d97706' };
+  }, [activeTooltipNode]);
+
+  // Entities available to pick from in the "Add Father → existing" step
+  const addFatherEntities = useMemo(() => {
+    if (!addFatherCtx?.selectedType) return [];
+    const q = addFatherCtx.search.trim().toLowerCase();
+    const match = (name: string) => !q || name.toLowerCase().includes(q);
+    switch (addFatherCtx.selectedType) {
+      case 'individual': return allApprovedIndividuals
+        .filter(i => match(i.fullName || ''))
+        .map(i => ({ id: i.id!, name: i.fullName }));
+      case 'tribe':  return allTribes.filter(t => match(t.name)).map(t => ({ id: t.id, name: t.name }));
+      case 'clan':   return allClans.filter(c => match(c.name)).map(c => ({ id: c.id, name: c.name }));
+      case 'branch': return allBranches.filter(b => match(b.name)).map(b => ({ id: b.id, name: b.name }));
+      case 'family': return allFamilies.filter(f => match(f.name)).map(f => ({ id: f.id, name: f.name }));
+      default: return [];
+    }
+  }, [addFatherCtx, allApprovedIndividuals, allTribes, allClans, allBranches, allFamilies]);
 
   // On mount: read saved scroll position from sessionStorage (set when navigating to /add)
   useEffect(() => {
@@ -2389,97 +2517,350 @@ export default function InteractiveTree() {
       </div>
 
       <AnimatePresence>
-        {activeTooltipNode && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => setActiveTooltipNode(null)}>
-            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="bg-white rounded-[3rem] p-0 max-w-lg w-full border border-[#f5f5f5] overflow-hidden"
-              style={{ boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}
-              dir="rtl" onClick={(e) => e.stopPropagation()}
-            >
-              <div className="relative h-56 bg-[#1a2332] overflow-hidden">
-                {activeTooltipNode.data?.photos?.[0] ? (
-                  <img src={activeTooltipNode.data.photos[0]} alt="" className="w-full h-full object-cover opacity-60" referrerPolicy="no-referrer" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center opacity-20"><User size={100} className="text-white" /></div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                <button onClick={() => setActiveTooltipNode(null)} className="absolute top-6 left-6 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white backdrop-blur-md"><X size={20} /></button>
-                <div className="absolute bottom-8 right-10">
-                  <h3 className="text-3xl font-black text-[#171717] font-amiri mb-1">{activeTooltipNode.name}</h3>
-                  <p className="text-amber-400 text-sm font-black uppercase tracking-widest">{activeTooltipNode.data?.profession || activeTooltipNode.type}</p>
-                </div>
-              </div>
-              <div className="p-8 space-y-5 max-h-[60vh] overflow-y-auto">
-                {/* Core stats */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
-                    <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-1">المستوى التعليمي</p>
-                    <p className="text-sm font-bold text-neutral-900">{activeTooltipNode.data?.educationLevel || '-'}</p>
-                  </div>
-                  <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
-                    <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-1">تاريخ الميلاد</p>
-                    <p className="text-sm font-bold text-neutral-900">{activeTooltipNode.data?.dateOfBirth || '-'}</p>
-                  </div>
-                  {activeTooltipNode.data?.dateOfDeath && (
-                    <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
-                      <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-1">تاريخ الوفاة</p>
-                      <p className="text-sm font-bold text-neutral-900">{activeTooltipNode.data.dateOfDeath}</p>
+        {activeTooltipNode && (() => {
+          const n = activeTooltipNode;
+          const d = n.data;
+          const isInd = n.type === 'individual';
+          const { gradient, accent } = tooltipHeaderStyle;
+          const typeLabel = n.type === 'tribe' ? 'قبيلة' : n.type === 'clan' ? 'عشيرة' : n.type === 'branch' ? 'فخذ' : n.type === 'family' ? 'أسرة' : d?.gender === 'female' ? 'عضوة' : 'عضو';
+          const bioText = isInd ? (d?.bio || d?.notes) : (d?.description || d?.about);
+          const indFields = isInd ? [
+            { label: 'تاريخ الميلاد',     value: d?.dateOfBirth },
+            { label: 'تاريخ الوفاة',      value: d?.dateOfDeath },
+            { label: 'المستوى التعليمي',  value: d?.educationLevel },
+            { label: 'المهنة',            value: d?.profession },
+            { label: 'مكان الإقامة',      value: d?.residence },
+            { label: 'الجنسية',           value: d?.nationality },
+          ].filter(f => f.value) : [];
+          const hierFields = !isInd ? [
+            { label: 'تاريخ التأسيس', value: d?.foundedYear || d?.establishedYear },
+            { label: 'الموقع / المنطقة', value: d?.location || d?.region },
+            { label: 'عدد الأعضاء',   value: d?.memberCount != null ? String(d.memberCount) : undefined },
+          ].filter(f => f.value) : [];
+          const allFields = isInd ? indFields : hierFields;
+          return (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+              onClick={() => setActiveTooltipNode(null)}>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.93, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.93, y: 24 }} transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="bg-white w-full max-w-md rounded-3xl overflow-hidden"
+                style={{ boxShadow: '0 32px 64px -12px rgba(0,0,0,0.35), 0 0 0 1px rgba(0,0,0,0.06)' }}
+                dir="rtl" onClick={e => e.stopPropagation()}
+              >
+                {/* ── Header ─────────────────────────────── */}
+                <div className="relative" style={{ background: gradient }}>
+                  {/* Subtle photo overlay */}
+                  {d?.photos?.[0] && (
+                    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                      <img src={d.photos[0]} alt="" className="w-full h-full object-cover opacity-10" referrerPolicy="no-referrer" />
                     </div>
                   )}
-                  {activeTooltipNode.data?.residence && (
-                    <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
-                      <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-1">مكان الإقامة</p>
-                      <p className="text-sm font-bold text-neutral-900">{activeTooltipNode.data.residence}</p>
+                  {/* Top accent line */}
+                  <div className="absolute top-0 inset-x-0 h-0.5" style={{ background: accent }} />
+                  {/* Close button */}
+                  <button onClick={() => setActiveTooltipNode(null)}
+                    className="absolute top-4 left-4 w-8 h-8 flex items-center justify-center rounded-full text-white transition-all"
+                    style={{ background: 'rgba(255,255,255,0.15)' }}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.25)')}
+                    onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.15)')}>
+                    <X size={15} />
+                  </button>
+                  {/* Avatar + identity */}
+                  <div className="flex flex-col items-center pt-8 pb-6 px-6">
+                    <div className="w-20 h-20 rounded-full overflow-hidden mb-3 flex items-center justify-center flex-shrink-0"
+                      style={{ border: `3px solid ${accent}44`, background: 'rgba(255,255,255,0.1)' }}>
+                      {d?.photos?.[0]
+                        ? <img src={d.photos[0]} alt={n.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                        : <User size={34} style={{ color: accent, opacity: 0.7 }} />}
                     </div>
-                  )}
+                    <h2 className="text-2xl font-black text-white font-amiri text-center leading-tight">{n.name}</h2>
+                    <div className="flex items-center gap-2 mt-2 flex-wrap justify-center">
+                      <span className="px-3 py-0.5 rounded-full text-xs font-black"
+                        style={{ background: `${accent}22`, color: accent, border: `1px solid ${accent}44` }}>
+                        {typeLabel}
+                      </span>
+                      {isInd && d?.profession && (
+                        <span className="text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.65)' }}>{d.profession}</span>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
-                {/* Life overview / bio */}
-                {activeTooltipNode.type === 'individual' && (activeTooltipNode.data?.bio || activeTooltipNode.data?.notes) && (
-                  <div className="p-5 bg-amber-50 rounded-2xl border border-amber-100">
-                    <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-2">نبذة عن حياته</p>
-                    <p className="text-sm text-neutral-700 leading-relaxed font-medium">
-                      {activeTooltipNode.data.bio || activeTooltipNode.data.notes}
-                    </p>
-                  </div>
-                )}
+                {/* ── Body ───────────────────────────────── */}
+                <div className="max-h-[58vh] overflow-y-auto">
+                  <div className="p-6 space-y-5">
 
-                {/* Maternal uncles */}
-                {activeTooltipNode.type === 'individual' && maternalUncles.length > 0 && (
-                  <div className="p-5 bg-indigo-50 rounded-2xl border border-indigo-100">
-                    <p className="text-[10px] font-black text-[#a3a3a3] uppercase mb-3">الأخوال</p>
-                    <div className="flex flex-wrap gap-2">
-                      {maternalUncles.map(uncle => (
-                        <button
-                          key={uncle.id}
-                          onClick={() => { setActiveTooltipNode(null); navigate(`/member-profile/${uncle.id}`); }}
-                          className="px-3 py-1.5 bg-white text-neutral-800 text-sm font-bold rounded-xl border border-indigo-200 hover:bg-indigo-100 transition-all"
-                        >
-                          {uncle.fullName}
+                    {/* Key details grid — only if there are fields */}
+                    {allFields.length > 0 && (
+                      <div>
+                        <p className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-2.5">المعلومات الأساسية</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {allFields.map(f => (
+                            <div key={f.label} className="bg-neutral-50 rounded-xl p-3 border border-neutral-100">
+                              <p className="text-[9px] font-black text-neutral-400 uppercase tracking-wide mb-0.5">{f.label}</p>
+                              <p className="text-sm font-bold text-neutral-800 leading-snug">{f.value}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Life overview / entity description */}
+                    {bioText && (
+                      <div className="rounded-2xl p-4" style={{ background: `${accent}14`, border: `1px solid ${accent}30` }}>
+                        <p className="text-[10px] font-black uppercase tracking-widest mb-2" style={{ color: accent }}>
+                          {isInd ? 'لمحة عن حياته' : 'نبذة'}
+                        </p>
+                        <p className="text-sm text-neutral-700 leading-relaxed">{bioText}</p>
+                      </div>
+                    )}
+
+                    {/* Maternal uncles (individuals only) */}
+                    {isInd && maternalUncles.length > 0 && (
+                      <div>
+                        <p className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-2.5">الأخوال</p>
+                        <div className="flex flex-wrap gap-2">
+                          {maternalUncles.map(uncle => (
+                            <button key={uncle.id}
+                              onClick={() => { setActiveTooltipNode(null); navigate(`/member-profile/${uncle.id}`); }}
+                              className="px-3 py-1.5 bg-indigo-50 text-indigo-800 text-sm font-bold rounded-xl border border-indigo-100 hover:bg-indigo-100 transition-all">
+                              {uncle.fullName}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Divider */}
+                    <div className="border-t border-neutral-100" />
+
+                    {/* Actions */}
+                    <div className="flex flex-col gap-2.5">
+                      {isInd && (
+                        <button onClick={() => { setActiveTooltipNode(null); navigate(`/member-profile/${n.id}`); }}
+                          className="w-full py-3 rounded-2xl font-black text-sm text-white flex items-center justify-center gap-2 transition-all hover:opacity-90 active:scale-[0.98]"
+                          style={{ background: gradient }}>
+                          <User size={16} /> الملف الكامل
+                        </button>
+                      )}
+                      {vtRootsToRender.some(r => r.id === n.id) && (
+                        <button onClick={() => {
+                          setActiveTooltipNode(null);
+                          setAddFatherCtx({ node: n, step: 'type', selectedType: null, search: '', cascadeTribeId: '', cascadeClanId: '', cascadeBranchId: '', cascadeFamilyId: '' });
+                        }}
+                          className="w-full py-3 bg-blue-600 text-white rounded-2xl font-black text-sm hover:bg-blue-700 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                          <UserPlus size={16} /> إضافة أب
+                        </button>
+                      )}
+                      <button onClick={() => { setActiveTooltipNode(null); handleAddFromTree(n); }}
+                        className="w-full py-3 bg-emerald-600 text-white rounded-2xl font-black text-sm hover:bg-emerald-700 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                        <Plus size={16} /> إضافة ابن
+                      </button>
+                    </div>
+
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          );
+        })()}
+      </AnimatePresence>
+
+      {/* ── Add Father multi-step modal ──────────────────────────────── */}
+      <AnimatePresence>
+        {addFatherCtx && (() => {
+          const ctx = addFatherCtx;
+          const typeOptions: { type: VNodeType; label: string; color: string }[] = [
+            { type: 'individual', label: 'فرد',    color: '#1d4ed8' },
+            { type: 'family',     label: 'أسرة',   color: '#b45309' },
+            { type: 'branch',     label: 'فخذ',    color: '#0d9488' },
+            { type: 'clan',       label: 'عشيرة',  color: '#15803d' },
+            { type: 'tribe',      label: 'قبيلة',  color: '#9a3412' },
+          ];
+          const stepTitle =
+            ctx.step === 'type'     ? 'اختر نوع الأب' :
+            ctx.step === 'mode'     ? 'هل الأب موجود في النظام؟' :
+            'اختر من السجلات الموجودة';
+          const selectedTypeLabel = typeOptions.find(t => t.type === ctx.selectedType)?.label ?? '';
+          const canGoBack = ctx.step !== 'type';
+          const goBack = () => setAddFatherCtx(p => p
+            ? { ...p, step: p.step === 'existing' ? 'mode' : 'type', search: '', cascadeTribeId: '', cascadeClanId: '', cascadeBranchId: '', cascadeFamilyId: '' }
+            : null);
+          return (
+            <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
+              onClick={() => setAddFatherCtx(null)}>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.93, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.93, y: 20 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="bg-white w-full max-w-sm rounded-3xl overflow-hidden"
+                style={{ boxShadow: '0 32px 64px -12px rgba(0,0,0,0.4)' }}
+                dir="rtl"
+                onClick={e => e.stopPropagation()}
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-100">
+                  <div className="flex items-center gap-3">
+                    {canGoBack && (
+                      <button onClick={goBack}
+                        className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-100 hover:bg-neutral-200 transition-all text-neutral-600 text-lg font-black">
+                        ›
+                      </button>
+                    )}
+                    <div>
+                      <p className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">
+                        {ctx.step === 'type' ? ctx.node.name : `${ctx.node.name} ← ${selectedTypeLabel}`}
+                      </p>
+                      <h3 className="text-base font-black text-neutral-900">{stepTitle}</h3>
+                    </div>
+                  </div>
+                  <button onClick={() => setAddFatherCtx(null)}
+                    className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-100 hover:bg-neutral-200 transition-all">
+                    <X size={15} className="text-neutral-600" />
+                  </button>
+                </div>
+
+                {/* Body */}
+                <div className="p-5">
+                  {/* Step 1 — type selector */}
+                  {ctx.step === 'type' && (
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      {typeOptions.map(t => (
+                        <button key={t.type}
+                          onClick={() => setAddFatherCtx(p => p ? { ...p, selectedType: t.type, step: 'mode' } : null)}
+                          className="flex flex-col items-center justify-center gap-2 py-5 rounded-2xl border-2 border-neutral-100 hover:border-current font-black text-sm transition-all"
+                          style={{ color: t.color }}>
+                          <Users size={22} style={{ color: t.color }} />
+                          {t.label}
                         </button>
                       ))}
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Actions */}
-                <div className="flex flex-col gap-3 pt-1">
-                  {activeTooltipNode.type === 'individual' && (
-                    <button onClick={() => { setActiveTooltipNode(null); navigate(`/member-profile/${activeTooltipNode.id}`); }} className="w-full py-3.5 bg-neutral-900 text-white rounded-2xl font-black shadow-lg hover:bg-black transition-all">الملف الكامل</button>
+                  {/* Step 2 — existing vs new */}
+                  {ctx.step === 'mode' && (
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => setAddFatherCtx(p => p ? { ...p, step: 'existing', search: '' } : null)}
+                        className="flex-1 flex flex-col items-center gap-2 p-5 rounded-2xl border-2 border-blue-100 hover:border-blue-400 hover:bg-blue-50 transition-all text-center">
+                        <Search size={24} className="text-blue-500" />
+                        <p className="font-black text-neutral-900 text-sm">موجود مسبقاً</p>
+                        <p className="text-[11px] text-neutral-500 leading-snug">اختر من السجلات الحالية</p>
+                      </button>
+                      <button
+                        onClick={() => handleNewFatherNavigate(ctx.node, ctx.selectedType!)}
+                        className="flex-1 flex flex-col items-center gap-2 p-5 rounded-2xl border-2 border-emerald-100 hover:border-emerald-400 hover:bg-emerald-50 transition-all text-center">
+                        <Plus size={24} className="text-emerald-500" />
+                        <p className="font-black text-neutral-900 text-sm">إضافة جديد</p>
+                        <p className="text-[11px] text-neutral-500 leading-snug">أدخل بيانات الأب الجديد</p>
+                      </button>
+                    </div>
                   )}
-                  {activeTooltipNode.type === 'individual' && !activeTooltipNode.data?.fatherId && (
-                    <button onClick={() => { setActiveTooltipNode(null); handleAddFatherFromTree(activeTooltipNode); }} className="w-full py-3.5 bg-blue-600 text-white rounded-2xl font-black shadow-lg hover:bg-blue-700 transition-all flex items-center justify-center gap-2">
-                      <UserPlus size={18} /> إضافة أب
-                    </button>
-                  )}
-                  <button onClick={() => { setActiveTooltipNode(null); handleAddFromTree(activeTooltipNode); }} className="w-full py-3.5 bg-emerald-600 text-white rounded-2xl font-black shadow-lg hover:bg-emerald-700 transition-all flex items-center justify-center gap-2">
-                    <Plus size={18} /> إضافة ابن
-                  </button>
+
+                  {/* Step 3 — cascading hierarchy for all types */}
+                  {ctx.step === 'existing' && (() => {
+                    const t = ctx.selectedType!;
+                    // Reusable styled dropdown
+                    const CascadeSelect = ({ placeholder, items, value, onChange }: {
+                      placeholder: string; items: {id:string;name:string}[];
+                      value: string; onChange: (v:string)=>void;
+                    }) => (
+                      <div className="relative">
+                        <select value={value} onChange={e => onChange(e.target.value)} dir="rtl"
+                          className="w-full appearance-none pr-4 pl-8 py-2.5 rounded-2xl border border-neutral-200 text-sm font-bold bg-white outline-none focus:border-blue-400 transition-all text-neutral-800">
+                          <option value="">{placeholder}</option>
+                          {items.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
+                        </select>
+                        <ChevronDown size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                      </div>
+                    );
+                    // Reusable selectable item button
+                    const ItemBtn = ({ id, name, onPick }: {id:string;name:string;onPick:()=>void}) => (
+                      <button key={id} onClick={onPick}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-neutral-50 hover:bg-blue-50 border border-neutral-100 hover:border-blue-200 transition-all text-right">
+                        <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                          <User size={14} className="text-blue-500" />
+                        </div>
+                        <span className="font-bold text-neutral-900 text-sm">{name}</span>
+                      </button>
+                    );
+                    const clansForTribe      = allClans.filter(c => c.tribeId   === ctx.cascadeTribeId);
+                    const branchesForClan    = allBranches.filter(b => b.clanId  === ctx.cascadeClanId);
+                    const familiesForBranch  = allFamilies.filter(f => f.branchId === ctx.cascadeBranchId);
+                    const indsForFamily      = allApprovedIndividuals.filter(i => i.familyId === ctx.cascadeFamilyId && i.id !== ctx.node.id);
+                    // Which cascade levels apply per type
+                    const needsTribe  = t !== 'tribe';
+                    const needsClan   = t === 'clan' || t === 'branch' || t === 'family' || t === 'individual';
+                    const needsBranch = t === 'branch' || t === 'family' || t === 'individual';
+                    const needsFamily = t === 'family' || t === 'individual';
+                    // Final item list depends on type
+                    const finalReady =
+                      t === 'tribe'      ? true :
+                      t === 'clan'       ? !!ctx.cascadeTribeId :
+                      t === 'branch'     ? !!ctx.cascadeClanId :
+                      t === 'family'     ? !!ctx.cascadeBranchId :
+                      /* individual */     !!ctx.cascadeFamilyId;
+                    const finalItems: {id:string;name:string}[] =
+                      t === 'tribe'      ? allTribes.map(x => ({id:x.id, name:x.name})) :
+                      t === 'clan'       ? clansForTribe.map(x => ({id:x.id, name:x.name})) :
+                      t === 'branch'     ? branchesForClan.map(x => ({id:x.id, name:x.name})) :
+                      t === 'family'     ? familiesForBranch.map(x => ({id:x.id, name:x.name})) :
+                      indsForFamily.map(x => ({id:x.id!, name:x.fullName}));
+                    return (
+                      <div className="space-y-2.5">
+                        {/* Tribe dropdown (all except tribe itself) */}
+                        {needsTribe && (
+                          <CascadeSelect placeholder="— اختر القبيلة —"
+                            items={allTribes.map(x => ({id:x.id, name:x.name}))}
+                            value={ctx.cascadeTribeId}
+                            onChange={v => setAddFatherCtx(p => p ? {...p, cascadeTribeId:v, cascadeClanId:'', cascadeBranchId:'', cascadeFamilyId:''} : null)} />
+                        )}
+                        {/* Clan dropdown (branch / family / individual, after tribe chosen) */}
+                        {needsClan && !needsBranch && ctx.cascadeTribeId && clansForTribe.length === 0 && (
+                          <p className="text-center text-neutral-400 text-xs py-2">لا توجد عشائر لهذه القبيلة</p>
+                        )}
+                        {needsBranch && ctx.cascadeTribeId && (
+                          <CascadeSelect placeholder="— اختر العشيرة —"
+                            items={clansForTribe.map(x => ({id:x.id, name:x.name}))}
+                            value={ctx.cascadeClanId}
+                            onChange={v => setAddFatherCtx(p => p ? {...p, cascadeClanId:v, cascadeBranchId:'', cascadeFamilyId:''} : null)} />
+                        )}
+                        {/* Branch dropdown (family / individual, after clan chosen) */}
+                        {needsFamily && ctx.cascadeClanId && (
+                          <CascadeSelect placeholder="— اختر الفخذ —"
+                            items={branchesForClan.map(x => ({id:x.id, name:x.name}))}
+                            value={ctx.cascadeBranchId}
+                            onChange={v => setAddFatherCtx(p => p ? {...p, cascadeBranchId:v, cascadeFamilyId:''} : null)} />
+                        )}
+                        {/* Family dropdown (individual only, after branch chosen) */}
+                        {t === 'individual' && ctx.cascadeBranchId && (
+                          <CascadeSelect placeholder="— اختر الأسرة —"
+                            items={familiesForBranch.map(x => ({id:x.id, name:x.name}))}
+                            value={ctx.cascadeFamilyId}
+                            onChange={v => setAddFatherCtx(p => p ? {...p, cascadeFamilyId:v} : null)} />
+                        )}
+                        {/* Final selectable list */}
+                        {finalReady && (
+                          <div className="max-h-48 overflow-y-auto space-y-1.5 custom-scrollbar">
+                            {finalItems.length === 0
+                              ? <p className="text-center text-neutral-400 text-sm py-6 font-medium">لا توجد نتائج</p>
+                              : finalItems.map(e => (
+                                <ItemBtn key={e.id} id={e.id} name={e.name}
+                                  onPick={() => handleAssignFather(ctx.node, t, e.id)} />
+                              ))
+                            }
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
+              </motion.div>
+            </div>
+          );
+        })()}
       </AnimatePresence>
 
       <AnimatePresence>
