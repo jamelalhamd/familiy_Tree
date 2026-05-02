@@ -11,7 +11,8 @@
       "Bash(echo \"---EXIT:$?\")",
       "Bash(npx vite *)",
       "Bash(npm install *)",
-      "Bash(git stash *)"
+      "Bash(git stash *)",
+      "mcp__ide__getDiagnostics"
     ]
   }
 }

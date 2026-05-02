@@ -45,6 +45,7 @@ const individualSchema = z.object({
   whatsapp: z.string().optional(),
   notes: z.string().optional(),
   photo: z.string().optional(),
+  designation: z.enum(['tribe_head', 'clan_head', 'none']).optional(),
 });
 
 type IndividualFormData = z.infer<typeof individualSchema>;
@@ -317,6 +318,7 @@ export default function DataEntry() {
         branchId: data.branchId || '',
         familyId: data.familyId || '',
         fullName,
+        designation: data.designation || undefined,
         status: isAdmin ? 'approved' : 'pending',
         submittedBy: auth.currentUser.uid,
         createdAt: serverTimestamp(),
@@ -776,6 +778,18 @@ export default function DataEntry() {
                   placeholder="مثال: مدرس لغة عربية، ضابط، تاجر..."
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-neutral-700">اللقب / المنصب القبلي</label>
+              <select
+                {...register('designation')}
+                className="w-full px-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none transition-all"
+              >
+                <option value="">لا يوجد لقب</option>
+                <option value="tribe_head">⭐ شيخ قبيلة</option>
+                <option value="clan_head">⭐ شيخ عشيرة</option>
+              </select>
             </div>
           </section>
 

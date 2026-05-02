@@ -386,11 +386,23 @@ const VTreeCard = React.memo(({
 
   // Individual node
   const isFemale = indData?.gender === 'female';
-  const ringColor = isFemale ? C.indFemaleRing : C.indMaleRing;
-  const cardBg = C.nodeStyle === 'gradient'
-    ? `linear-gradient(145deg, ${isFemale ? C.indFemaleBg : C.indMaleBg} 0%, ${lightenHex(isFemale ? C.indFemaleBg : C.indMaleBg, 18)} 100%)`
-    : isFemale ? C.indFemaleBg : C.indMaleBg;
-  const cardBdr = isFemale ? `${C.indFemaleRing}66` : C.hierBorder;
+  const isSheikhTribe = indData?.designation === 'tribe_head';
+  const isSheikhClan  = indData?.designation === 'clan_head';
+  const isSheikh = isSheikhTribe || isSheikhClan;
+  const SHEIKH_RING = '#f59e0b';
+  const SHEIKH_BG   = '#78350f';
+  const SHEIKH_BG2  = '#b45309';
+
+  const ringColor = isSheikh ? SHEIKH_RING : isFemale ? C.indFemaleRing : C.indMaleRing;
+  const baseBg = isFemale ? C.indFemaleBg : C.indMaleBg;
+  const cardBg = isSheikh
+    ? C.nodeStyle === 'gradient'
+      ? `linear-gradient(145deg, ${SHEIKH_BG} 0%, ${SHEIKH_BG2} 100%)`
+      : SHEIKH_BG
+    : C.nodeStyle === 'gradient'
+      ? `linear-gradient(145deg, ${baseBg} 0%, ${lightenHex(baseBg, 18)} 100%)`
+      : baseBg;
+  const cardBdr = isSheikh ? '#fbbf24' : isFemale ? `${C.indFemaleRing}66` : C.hierBorder;
 
   const indAvatarSz = Math.round(144 * C.indScale);
   const indCardW = Math.round(310 * C.indScale);
@@ -402,8 +414,8 @@ const VTreeCard = React.memo(({
     const ovalW = indCardW;
     const ovalH = Math.round(indCardMinH * 0.72);
     const ovalFontSz = Math.max(10, Math.round(18 * C.indFontSizePct / 100));
-    const ovalBg = isFemale ? C.indFemaleBg : C.indMaleBg;
-    const ovalBorder = isFemale ? C.indFemaleRing : C.indMaleRing;
+    const ovalBg = isSheikh ? SHEIKH_BG : isFemale ? C.indFemaleBg : C.indMaleBg;
+    const ovalBorder = isSheikh ? SHEIKH_RING : isFemale ? C.indFemaleRing : C.indMaleRing;
     return (
       <div className="relative flex flex-col items-center">
         {/* Ancestor toggle — top edge of node */}
@@ -447,6 +459,18 @@ const VTreeCard = React.memo(({
               </p>
             )}
           </div>
+          {/* Sheikh badge */}
+          {isSheikh && (
+            <div style={{
+              position: 'absolute', top: -11, left: '50%', transform: 'translateX(-50%)',
+              background: 'linear-gradient(135deg,#f59e0b,#d97706)', color: '#fff',
+              fontSize: 9, fontWeight: 900, padding: '2px 8px', borderRadius: 999,
+              whiteSpace: 'nowrap', zIndex: 15, border: '1px solid #fbbf24',
+              boxShadow: '0 2px 8px rgba(245,158,11,0.55)',
+            }}>
+              ⭐ {isSheikhTribe ? 'شيخ قبيلة' : 'شيخ عشيرة'}
+            </div>
+          )}
           {/* Action buttons */}
           <div style={{ position: 'absolute', top: -2, right: -2, display: 'flex', gap: 3, zIndex: 10 }}>
             <button onClick={(e) => { e.stopPropagation(); onAdd(node); }}
@@ -496,11 +520,24 @@ const VTreeCard = React.memo(({
       </button>
       <motion.div layout className="relative flex flex-col items-center cursor-pointer" onClick={() => onSelect(node)}>
 
+        {/* Sheikh badge above avatar */}
+        {isSheikh && (
+          <div style={{
+            background: 'linear-gradient(135deg,#f59e0b,#d97706)', color: '#fff',
+            fontSize: 10, fontWeight: 900, padding: '3px 10px', borderRadius: 999,
+            whiteSpace: 'nowrap', marginBottom: 6, border: '1.5px solid #fbbf24',
+            boxShadow: '0 2px 10px rgba(245,158,11,0.6)',
+          }}>
+            ⭐ {isSheikhTribe ? 'شيخ قبيلة' : 'شيخ عشيرة'}
+          </div>
+        )}
         {/* Avatar circle */}
         <div style={{
           position: 'relative', width: indAvatarSz, height: indAvatarSz, borderRadius: '50%', overflow: 'hidden',
           border: `5px solid ${ringColor}`, marginBottom: 8, backgroundColor: '#fff',
-          boxShadow: `0 8px 28px rgba(0,0,0,0.28), 0 0 0 2px ${ringColor}22`
+          boxShadow: isSheikh
+            ? `0 8px 28px rgba(0,0,0,0.28), 0 0 0 4px #f59e0b66, 0 0 24px #f59e0b44`
+            : `0 8px 28px rgba(0,0,0,0.28), 0 0 0 2px ${ringColor}22`
         }}>
           {indData?.photos?.[0]
             ? <img src={indData.photos[0]} alt={node.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} referrerPolicy="no-referrer" />
@@ -1505,8 +1542,11 @@ export default function InteractiveTree() {
 
           } else {
             const isFemale = n.data?.gender === 'female';
-            const ringColor = isFemale ? C.indFemaleRing : C.indMaleRing;
-            const cardColor = isFemale ? C.indFemaleBg : C.indMaleBg;
+            const isShkTribe = n.data?.designation === 'tribe_head';
+            const isShkClan  = n.data?.designation === 'clan_head';
+            const isSheikh   = isShkTribe || isShkClan;
+            const ringColor  = isSheikh ? '#f59e0b' : isFemale ? C.indFemaleRing : C.indMaleRing;
+            const cardColor  = isSheikh ? '#78350f' : isFemale ? C.indFemaleBg : C.indMaleBg;
             const circleCY = cy + IND_R;
             const cardY = cy + IND_R * 2 + 32;
             const cardX = cx - IND_W / 2;
@@ -1536,6 +1576,21 @@ export default function InteractiveTree() {
               ctx.font = `bold ${indFontPx2}px ${nameFont}`; ctx.fillStyle = C.indFontColor;
               ctx.textAlign = 'center'; ctx.direction = 'rtl';
               ctx.fillText(fn0.length > 10 ? fn0.slice(0, 9) + '…' : fn0, ovalCX, ovalCY + indFontPx2 * 0.35);
+              // Sheikh oval badge
+              if (isSheikh) {
+                const obadgeW = 130; const obadgeH = 24; const obadgeY = cy - 14;
+                ctx.save();
+                const obg = ctx.createLinearGradient(ovalCX - obadgeW / 2, obadgeY, ovalCX + obadgeW / 2, obadgeY + obadgeH);
+                obg.addColorStop(0, '#f59e0b'); obg.addColorStop(1, '#d97706');
+                rr(ctx, ovalCX - obadgeW / 2, obadgeY, obadgeW, obadgeH, 12);
+                ctx.fillStyle = obg; ctx.fill();
+                rr(ctx, ovalCX - obadgeW / 2, obadgeY, obadgeW, obadgeH, 12);
+                ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.font = `bold 14px ${nameFont}`; ctx.fillStyle = '#fff';
+                ctx.textAlign = 'center'; ctx.direction = 'rtl';
+                ctx.fillText(`★ ${isShkTribe ? 'شيخ قبيلة' : 'شيخ عشيرة'}`, ovalCX, obadgeY + obadgeH / 2 + 5);
+                ctx.restore();
+              }
               ctx.restore();
               for (const ch of ln.children) drawNode(ch);
               return;
@@ -1552,6 +1607,11 @@ export default function InteractiveTree() {
             // Inner ring accent
             ctx.beginPath(); ctx.arc(cx, circleCY, IND_R + 1, 0, Math.PI * 2);
             ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+            // Sheikh outer glow ring
+            if (isSheikh) {
+              ctx.beginPath(); ctx.arc(cx, circleCY, IND_R + 14, 0, Math.PI * 2);
+              ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.globalAlpha = 0.65; ctx.stroke(); ctx.globalAlpha = 1;
+            }
 
             // Clip and draw photo or silhouette
             ctx.save();
@@ -1607,6 +1667,24 @@ export default function InteractiveTree() {
               ctx.font = `500 ${Math.max(8, Math.round(14 * C.indFontSizePct / 100))}px sans-serif`; ctx.fillStyle = C.indFontColor; ctx.globalAlpha = 0.70;
               ctx.fillText((n.data.profession as string).slice(0, 22), cx, cardY + IND_CARD_H / 2 + 44);
               ctx.globalAlpha = 1;
+            }
+            // Sheikh badge pill above card
+            if (isSheikh) {
+              const badgeText = `★ ${isShkTribe ? 'شيخ قبيلة' : 'شيخ عشيرة'}`;
+              const badgeW = 160; const badgeH = 30; const badgeY = cardY - 18;
+              ctx.save();
+              const bg = ctx.createLinearGradient(cx - badgeW / 2, badgeY, cx + badgeW / 2, badgeY + badgeH);
+              bg.addColorStop(0, '#f59e0b'); bg.addColorStop(1, '#d97706');
+              rr(ctx, cx - badgeW / 2, badgeY, badgeW, badgeH, 15);
+              ctx.shadowColor = 'rgba(245,158,11,0.6)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+              ctx.fillStyle = bg; ctx.fill();
+              ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+              rr(ctx, cx - badgeW / 2, badgeY, badgeW, badgeH, 15);
+              ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.font = `bold 18px ${nameFont}`; ctx.fillStyle = '#fff';
+              ctx.textAlign = 'center'; ctx.direction = 'rtl';
+              ctx.fillText(badgeText, cx, badgeY + badgeH / 2 + 7);
+              ctx.restore();
             }
           }
           ctx.restore();
@@ -2787,7 +2865,7 @@ export default function InteractiveTree() {
                       </div>
                     );
                     // Reusable selectable item button
-                    const ItemBtn = ({ id, name, onPick }: {id:string;name:string;onPick:()=>void}) => (
+                    const ItemBtn: React.FC<{id:string;name:string;onPick:()=>void}> = ({ id, name, onPick }) => (
                       <button key={id} onClick={onPick}
                         className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-neutral-50 hover:bg-blue-50 border border-neutral-100 hover:border-blue-200 transition-all text-right">
                         <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">

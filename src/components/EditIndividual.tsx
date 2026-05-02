@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, updateDoc, db, collection, onSnapshot, query, where, auth, handleFirestoreError, OperationType } from '../firebase';
 import { Individual, Tribe, Clan, Branch, Family } from '../types';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { User, Calendar, MapPin, Briefcase, GraduationCap, Users, Save, X, TreePine, Plus, Trash2, ChevronDown, ChevronUp, Image as ImageIcon, Info, Phone, GripVertical, Star } from 'lucide-react';
+import { User, Calendar, MapPin, Briefcase, GraduationCap, Users, Save, X, Lock, ChevronDown, ChevronUp, Info, Phone, Star } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   DndContext,
@@ -29,15 +29,15 @@ import { SortablePhotoItem } from './SortablePhotoItem';
 const individualSchema = z.object({
   fullName: z.string().min(3, 'الاسم الكامل يجب أن يكون 3 أحرف على الأقل'),
   gender: z.enum(['male', 'female']),
-  dateOfBirth: z.string().min(1, 'تاريخ الميلاد مطلوب'),
-  placeOfBirth: z.string().min(2, 'مكان الميلاد مطلوب'),
-  location: z.string().min(1, 'المدينة/القرية الحالية مطلوبة'),
+  dateOfBirth: z.string().optional().or(z.literal('')),
+  placeOfBirth: z.string().optional().or(z.literal('')),
+  location: z.string().optional().or(z.literal('')),
   dateOfDeath: z.string().optional(),
-  tribeId: z.string().min(1, 'القبيلة مطلوبة'),
-  clanId: z.string().min(1, 'العشيرة مطلوبة'),
-  branchId: z.string().min(1, 'الفخذ مطلوب'),
-  familyId: z.string().min(1, 'العائلة مطلوبة'),
-  profession: z.string().min(2, 'المهنة مطلوبة'),
+  tribeId: z.string().optional().or(z.literal('')),
+  clanId: z.string().optional().or(z.literal('')),
+  branchId: z.string().optional().or(z.literal('')),
+  familyId: z.string().optional().or(z.literal('')),
+  profession: z.string().optional().or(z.literal('')),
   educationLevel: z.string().optional(),
   whatsapp: z.string().optional(),
   fatherId: z.string().optional(),
@@ -55,7 +55,10 @@ export default function EditIndividual() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  
+  const [rawData, setRawData] = useState<Individual | null>(null);
+  // Guards so cascade setValue only fires once on initial load
+  const prefilledRef = useRef({ clans: false, branches: false, families: false });
+
   const [tribes, setTribes] = useState<Tribe[]>([]);
   const [clans, setClans] = useState<Clan[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -114,11 +117,19 @@ export default function EditIndividual() {
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
           const data = docSnap.data() as Individual;
+          setRawData(data);
+
+          // Set all schema fields immediately — except cascade IDs that depend on
+          // their parent options list being loaded first (handled by effects below)
+          const cascadeDeferred = new Set(['clanId', 'branchId', 'familyId']);
           Object.entries(data).forEach(([key, value]) => {
-            if (key in individualSchema.shape) {
+            if (key in individualSchema.shape && !cascadeDeferred.has(key)) {
               setValue(key as any, value);
             }
           });
+          // tribeId triggers the clan onSnapshot listener
+          if (data.tribeId) setValue('tribeId', data.tribeId);
+
           if (data.photos && data.photos.length > 0) {
             setPhotoUrls(data.photos);
           }
@@ -168,6 +179,30 @@ export default function EditIndividual() {
     const q = query(collection(db, 'families'), where('branchId', '==', branchId), where('status', '==', 'approved'));
     return onSnapshot(q, (snapshot) => setFamilies(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Family))));
   }, [branchId, auth.currentUser]);
+
+  // Pre-fill clanId once its options have loaded (fires only once)
+  useEffect(() => {
+    if (!prefilledRef.current.clans && rawData?.clanId && clans.some(c => c.id === rawData.clanId)) {
+      setValue('clanId', rawData.clanId);
+      prefilledRef.current.clans = true;
+    }
+  }, [rawData, clans, setValue]);
+
+  // Pre-fill branchId once its options have loaded (fires only once)
+  useEffect(() => {
+    if (!prefilledRef.current.branches && rawData?.branchId && branches.some(b => b.id === rawData.branchId)) {
+      setValue('branchId', rawData.branchId);
+      prefilledRef.current.branches = true;
+    }
+  }, [rawData, branches, setValue]);
+
+  // Pre-fill familyId once its options have loaded (fires only once)
+  useEffect(() => {
+    if (!prefilledRef.current.families && rawData?.familyId && families.some(f => f.id === rawData.familyId)) {
+      setValue('familyId', rawData.familyId);
+      prefilledRef.current.families = true;
+    }
+  }, [rawData, families, setValue]);
 
   // Fetch Potential Relatives
   useEffect(() => {
@@ -296,90 +331,66 @@ export default function EditIndividual() {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-          {/* Hierarchy Selection */}
-          <section className="space-y-6">
-            <div className="flex items-center gap-2 text-neutral-900 font-bold border-b border-neutral-100 pb-2">
-              <TreePine size={18} />
-              <h3>الانتماء العشائري</h3>
+
+          {/* Hidden inputs — register locked fields so their values reach onSubmit */}
+          <input type="hidden" {...register('tribeId')} />
+          <input type="hidden" {...register('clanId')} />
+          <input type="hidden" {...register('branchId')} />
+          <input type="hidden" {...register('familyId')} />
+          <input type="hidden" {...register('fatherId')} />
+          <input type="hidden" {...register('gender')} />
+
+          {/* ── Read-only identity panel ─────────────────────────────────────── */}
+          <section className="rounded-2xl border border-neutral-200 bg-neutral-50 p-5 space-y-4">
+            <div className="flex items-center gap-2 text-neutral-500 text-sm font-bold">
+              <Lock size={14} />
+              <span>البيانات المحمية — للعرض فقط</span>
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">القبيلة *</label>
-                <select
-                  {...register('tribeId')}
-                  className={`w-full px-4 py-2 bg-neutral-50 border ${errors.tribeId ? 'border-red-500' : 'border-neutral-200'} rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all`}
-                >
-                  <option value="">اختر القبيلة...</option>
-                  {tribes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                  <option value="other">+ إضافة قبيلة جديدة...</option>
-                </select>
-                {tribeId === 'other' && (
-                  <button type="button" onClick={() => navigate('/hierarchy/manage?type=tribe')} className="text-xs text-neutral-500 hover:text-neutral-900 underline">انتقل لصفحة إضافة قبيلة</button>
-                )}
-              </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">العشيرة *</label>
-                <select
-                  {...register('clanId')}
-                  disabled={!tribeId || tribeId === 'other'}
-                  className={`w-full px-4 py-2 bg-neutral-50 border ${errors.clanId ? 'border-red-500' : 'border-neutral-200'} rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all disabled:opacity-50`}
-                >
-                  <option value="">اختر العشيرة...</option>
-                  {clans.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  <option value="other">+ إضافة عشيرة جديدة...</option>
-                </select>
-                {clanId === 'other' && (
-                  <button type="button" onClick={() => navigate(`/hierarchy/manage?type=clan&tribeId=${tribeId}`)} className="text-xs text-neutral-500 hover:text-neutral-900 underline">انتقل لصفحة إضافة عشيرة</button>
-                )}
-              </div>
+            {/* Hierarchy chips */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {([
+                { label: 'القبيلة',  value: tribes.find(t => t.id === rawData?.tribeId)?.name },
+                { label: 'العشيرة',  value: clans.find(c => c.id === rawData?.clanId)?.name },
+                { label: 'الفخذ',    value: branches.find(b => b.id === rawData?.branchId)?.name },
+                { label: 'العائلة',  value: families.find(f => f.id === rawData?.familyId)?.name },
+              ] as { label: string; value: string | undefined }[]).map(({ label, value }) => (
+                <div key={label} className="bg-white border border-neutral-200 rounded-xl px-3 py-2.5">
+                  <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{label}</p>
+                  <p className="font-bold text-neutral-900 mt-0.5 text-sm truncate">{value || '—'}</p>
+                </div>
+              ))}
+            </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">الفخذ *</label>
-                <select
-                  {...register('branchId')}
-                  disabled={!clanId || clanId === 'other'}
-                  className={`w-full px-4 py-2 bg-neutral-50 border ${errors.branchId ? 'border-red-500' : 'border-neutral-200'} rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all disabled:opacity-50`}
-                >
-                  <option value="">اختر الفخذ...</option>
-                  {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                  <option value="other">+ إضافة فخذ جديد...</option>
-                </select>
-                {branchId === 'other' && (
-                  <button type="button" onClick={() => navigate(`/hierarchy/manage?type=branch&clanId=${clanId}`)} className="text-xs text-neutral-500 hover:text-neutral-900 underline">انتقل لصفحة إضافة فخذ</button>
-                )}
+            {/* Gender + Father row */}
+            <div className="flex flex-wrap gap-3 pt-1">
+              <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-xl px-3 py-2">
+                <span className="text-[11px] text-neutral-500 font-semibold">الجنس:</span>
+                <span className={`text-xs font-black px-2 py-0.5 rounded-full ${rawData?.gender === 'female' ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'}`}>
+                  {rawData?.gender === 'female' ? 'أنثى' : 'ذكر'}
+                </span>
               </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">العائلة *</label>
-                <select
-                  {...register('familyId')}
-                  disabled={!branchId || branchId === 'other'}
-                  className={`w-full px-4 py-2 bg-neutral-50 border ${errors.familyId ? 'border-red-500' : 'border-neutral-200'} rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all disabled:opacity-50`}
-                >
-                  <option value="">اختر العائلة...</option>
-                  {families.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-                  <option value="other">+ إضافة عائلة جديدة...</option>
-                </select>
-                {familyId === 'other' && (
-                  <button type="button" onClick={() => navigate(`/hierarchy/manage?type=family&branchId=${branchId}`)} className="text-xs text-neutral-500 hover:text-neutral-900 underline">انتقل لصفحة إضافة عائلة</button>
-                )}
+              <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-xl px-3 py-2">
+                <span className="text-[11px] text-neutral-500 font-semibold">الأب:</span>
+                <span className="text-sm font-bold text-neutral-900">
+                  {potentialRelatives.find(r => r.id === rawData?.fatherId)?.fullName
+                    || rawData?.fatherName
+                    || 'غير محدد'}
+                </span>
               </div>
             </div>
           </section>
 
-          {/* Personal Info */}
+          {/* ── Personal Info — EDITABLE ─────────────────────────────────────── */}
           <section className="space-y-6">
             <div className="flex items-center gap-2 text-neutral-900 font-bold border-b border-neutral-100 pb-2">
               <User size={18} />
               <h3>المعلومات الشخصية</h3>
             </div>
-            
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
+              <div className="space-y-2 md:col-span-2">
                 <label className="text-sm font-medium text-neutral-700">الاسم الكامل *</label>
-                <input 
+                <input
                   {...register('fullName')}
                   className={`w-full px-4 py-2 bg-neutral-50 border ${errors.fullName ? 'border-red-500' : 'border-neutral-200'} rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all`}
                   placeholder="الاسم الثلاثي أو الرباعي"
@@ -388,132 +399,68 @@ export default function EditIndividual() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">الجنس *</label>
-                <div className="flex gap-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="radio" value="male" {...register('gender')} className="text-neutral-900 focus:ring-neutral-900" />
-                    <span>ذكر</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="radio" value="female" {...register('gender')} className="text-neutral-900 focus:ring-neutral-900" />
-                    <span>أنثى</span>
-                  </label>
-                </div>
-                {errors.gender && <p className="text-xs text-red-500">{errors.gender.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">تاريخ الميلاد *</label>
+                <label className="text-sm font-medium text-neutral-700">تاريخ الميلاد</label>
                 <div className="relative">
                   <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-                  <input 
+                  <input
                     type="date"
                     {...register('dateOfBirth')}
                     className="w-full pr-10 pl-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all"
                   />
                 </div>
-                {errors.dateOfBirth && <p className="text-xs text-red-500">{errors.dateOfBirth.message}</p>}
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">مكان الميلاد *</label>
+                <label className="text-sm font-medium text-neutral-700">مكان الميلاد</label>
                 <div className="relative">
                   <MapPin className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-                  <input 
+                  <input
                     {...register('placeOfBirth')}
                     className="w-full pr-10 pl-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all"
                     placeholder="المدينة / القرية / المنطقة"
                   />
                 </div>
-                {errors.placeOfBirth && <p className="text-xs text-red-500">{errors.placeOfBirth.message}</p>}
               </div>
             </div>
           </section>
 
-          {/* Photos Section */}
-          <section className="space-y-6">
-            <div className="flex items-center gap-2 text-neutral-900 font-bold border-b border-neutral-100 pb-2">
-              <ImageIcon size={18} />
-              <h3>صور الشخصية</h3>
-            </div>
-            <div className="space-y-4">
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={handleDragEnd}
-              >
-                <SortableContext
-                  items={photoUrls}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <div className="space-y-3">
-                    {photoUrls.map((url, index) => (
-                      <SortablePhotoItem
-                        key={url || `empty-${index}`}
-                        id={url || `empty-${index}`}
-                        url={url}
-                        index={index}
-                        isPrimary={index === 0 && url.trim() !== ''}
-                        onRemove={removePhotoField}
-                        onSetPrimary={setPrimaryPhoto}
-                        onUrlChange={handlePhotoChange}
-                        onFileUpload={handleFileUpload}
-                      />
-                    ))}
-                  </div>
-                </SortableContext>
-              </DndContext>
-
-              <button
-                type="button"
-                onClick={addPhotoField}
-                className="flex items-center gap-2 text-sm font-bold text-neutral-600 hover:text-neutral-900 transition-colors bg-neutral-100 px-4 py-3 rounded-2xl w-full justify-center border-2 border-dashed border-neutral-200 hover:border-neutral-400"
-              >
-                <Plus size={16} />
-                <span>إضافة صورة أخرى</span>
-              </button>
-            </div>
-          </section>
-
-          {/* Professional & Social Info */}
+          {/* ── Professional & Current Info — EDITABLE ───────────────────────── */}
           <section className="space-y-6">
             <div className="flex items-center gap-2 text-neutral-900 font-bold border-b border-neutral-100 pb-2">
               <Briefcase size={18} />
               <h3>المعلومات المهنية والاجتماعية</h3>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">المدينة / القرية الحالية *</label>
+                <label className="text-sm font-medium text-neutral-700">المدينة / القرية الحالية</label>
                 <div className="relative">
                   <MapPin className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-                  <input 
+                  <input
                     {...register('location')}
-                    className={`w-full pr-10 pl-4 py-2 bg-neutral-50 border ${errors.location ? 'border-red-500' : 'border-neutral-200'} rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all`}
+                    className="w-full pr-10 pl-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all"
                     placeholder="مكان الإقامة الحالي"
                   />
                 </div>
-                {errors.location && <p className="text-xs text-red-500">{errors.location.message}</p>}
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">المهنة / الوظيفة *</label>
-                <input 
+                <label className="text-sm font-medium text-neutral-700">المهنة / الوظيفة</label>
+                <input
                   {...register('profession')}
                   className="w-full px-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all"
                   placeholder="المهنة الحالية أو الأخيرة"
                 />
-                {errors.profession && <p className="text-xs text-red-500">{errors.profession.message}</p>}
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">المستوى التعليمي *</label>
+                <label className="text-sm font-medium text-neutral-700">المستوى التعليمي</label>
                 <div className="relative">
                   <GraduationCap className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
                   <select
                     {...register('educationLevel')}
                     className="w-full pr-10 pl-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all"
                   >
+                    <option value="">اختر المستوى...</option>
                     <option value="أمي">أمي</option>
                     <option value="ابتدائي">ابتدائي</option>
                     <option value="إعدادي">إعدادي</option>
@@ -526,7 +473,7 @@ export default function EditIndividual() {
                 </div>
               </div>
 
-              <div className="space-y-2 md:col-span-2">
+              <div className="space-y-2">
                 <label className="text-sm font-medium text-neutral-700">رقم الواتساب</label>
                 <div className="relative">
                   <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
@@ -540,14 +487,14 @@ export default function EditIndividual() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <label className="text-sm font-medium text-neutral-700">التعيين (اختياري)</label>
+                <label className="text-sm font-medium text-neutral-700">التعيين / المنصب القبلي (اختياري)</label>
                 <select
                   {...register('designation')}
-                  className="w-full px-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none transition-all"
                 >
                   <option value="none">بدون تعيين</option>
-                  <option value="tribe_head">شيخ قبيلة</option>
-                  <option value="clan_head">شيخ عشيرة</option>
+                  <option value="tribe_head">⭐ شيخ قبيلة</option>
+                  <option value="clan_head">⭐ شيخ عشيرة</option>
                   <option value="branch_head">مسؤول فخذ</option>
                   <option value="family_head">كبير عائلة</option>
                 </select>
@@ -555,30 +502,16 @@ export default function EditIndividual() {
             </div>
           </section>
 
-          {/* Relationships */}
+          {/* ── Family Relations — mother + spouse only ───────────────────────── */}
           <section className="space-y-6">
             <div className="flex items-center gap-2 text-neutral-900 font-bold border-b border-neutral-100 pb-2">
               <Users size={18} />
               <h3>الروابط العائلية</h3>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-neutral-700">الأب</label>
-                <select 
-                  {...register('fatherId')}
-                  className="w-full px-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all"
-                >
-                  <option value="">غير محدد</option>
-                  {potentialRelatives.filter(r => r.gender === 'male').map(r => (
-                    <option key={r.id} value={r.id}>{r.fullName}</option>
-                  ))}
-                </select>
-              </div>
-
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-sm font-medium text-neutral-700">الأم</label>
-                <select 
+                <select
                   {...register('motherId')}
                   className="w-full px-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all"
                 >
@@ -591,7 +524,7 @@ export default function EditIndividual() {
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-neutral-700">الزوج / الزوجة</label>
-                <select 
+                <select
                   {...register('spouseId')}
                   className="w-full px-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-neutral-900 outline-none transition-all"
                 >
@@ -604,7 +537,7 @@ export default function EditIndividual() {
             </div>
           </section>
 
-          {/* Additional Info Toggle */}
+          {/* ── Additional Info (collapsible) ────────────────────────────────── */}
           <section className="space-y-6">
             <button
               type="button"
