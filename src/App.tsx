@@ -330,7 +330,14 @@ export default function App() {
                     icon={item.icon}
                     label={item.label}
                     collapsed={sidebarCollapsed}
-                    onClick={() => { if (window.innerWidth < 768) setSidebarOpen(false); }}
+                    onClick={() => {
+                      if (window.innerWidth < 768) setSidebarOpen(false);
+                      if (item.to === '/interactive') {
+                        localStorage.removeItem('vt_tree_focused_node');
+                        localStorage.removeItem('vt_tree_zoom');
+                        window.dispatchEvent(new CustomEvent('vt-reset-tree'));
+                      }
+                    }}
                   />
                 </React.Fragment>
               ))}

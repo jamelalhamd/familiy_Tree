@@ -10,7 +10,8 @@
       "Bash(node_modules/.bin/tsc --noEmit)",
       "Bash(echo \"---EXIT:$?\")",
       "Bash(npx vite *)",
-      "Bash(npm install *)"
+      "Bash(npm install *)",
+      "Bash(git stash *)"
     ]
   }
 }

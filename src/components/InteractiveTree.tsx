@@ -253,9 +253,14 @@ const VTreeCard = React.memo(({
             <button onClick={(e) => { e.stopPropagation(); onToggleChildren(); }}
               style={{
                 width: 44, height: 44, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: isExpanded ? '#1e293b' : '#16a34a', color: '#fff',
-                border: `3px solid ${isExpanded ? '#475569' : '#4ade80'}`,
-                boxShadow: isExpanded ? '0 2px 10px rgba(0,0,0,0.45)' : '0 4px 18px #16a34a66',
+                background: isExpanded
+                  ? 'linear-gradient(135deg,#78350f 0%,#b45309 100%)'
+                  : 'linear-gradient(135deg,#14532d 0%,#16a34a 100%)',
+                color: '#fff',
+                border: isExpanded ? '2.5px solid #fbbf24' : '2.5px solid #4ade80',
+                boxShadow: isExpanded
+                  ? '0 0 0 3px rgba(180,83,9,0.18), 0 4px 16px rgba(180,83,9,0.5)'
+                  : '0 0 0 3px rgba(22,163,74,0.18), 0 4px 16px rgba(22,163,74,0.5)',
                 transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
               }}>
               {isExpanded ? <Minus size={20} /> : <Plus size={20} />}
@@ -359,9 +364,14 @@ const VTreeCard = React.memo(({
             style={{
               width: 44, height: 44, marginTop: 0, borderRadius: '50%', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: isExpanded ? '#1e293b' : '#16a34a', color: '#fff',
-              border: `3px solid ${isExpanded ? '#475569' : '#4ade80'}`,
-              boxShadow: isExpanded ? '0 2px 10px rgba(0,0,0,0.45)' : '0 4px 18px #16a34a66',
+              background: isExpanded
+                ? 'linear-gradient(135deg,#78350f 0%,#b45309 100%)'
+                : 'linear-gradient(135deg,#14532d 0%,#16a34a 100%)',
+              color: '#fff',
+              border: isExpanded ? '2.5px solid #fbbf24' : '2.5px solid #4ade80',
+              boxShadow: isExpanded
+                ? '0 0 0 3px rgba(180,83,9,0.18), 0 4px 16px rgba(180,83,9,0.5)'
+                : '0 0 0 3px rgba(22,163,74,0.18), 0 4px 16px rgba(22,163,74,0.5)',
               transition: 'background 0.2s, border-color 0.2s, box-shadow 0.2s',
             }}>
             {isExpanded ? <Minus size={20} /> : <Plus size={20} />}
@@ -672,7 +682,9 @@ export default function InteractiveTree() {
     localStorage.setItem('vt_tree_expanded', JSON.stringify(expanded));
   }, [expanded]);
   const [isExporting, setIsExporting] = useState(false);
-  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [exportOrientation, setExportOrientation] = useState<'portrait' | 'landscape'>('landscape');
+  const [exportFormat, setExportFormat] = useState<'jpg' | 'pdf'>('pdf');
   const [showCustomize, setShowCustomize] = useState(false);
   const [customization, setCustomization] = useState<TreeCustomization>(() => {
     try {
@@ -693,7 +705,7 @@ export default function InteractiveTree() {
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [zoomScale, setZoomScale] = useState(() => {
     const saved = localStorage.getItem('vt_tree_zoom');
-    return saved ? parseFloat(saved) : 1;
+    return saved ? parseFloat(saved) : 0.1;
   });
 
   useEffect(() => {
@@ -717,6 +729,7 @@ export default function InteractiveTree() {
   const vtTreeContentRef = useRef<HTMLDivElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
   const savedTreeScroll = useRef<{ left: number; top: number } | null>(null);
+  const hasInitialCentered = useRef(false);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!scrollContainerRef.current) return;
@@ -757,9 +770,9 @@ export default function InteractiveTree() {
     return () => container.removeEventListener('wheel', onWheel);
   }, []);
 
-  // Reset zoom to 1 and scroll to root node (centered horizontally, top vertically)
+  // Reset zoom to 0.1 and scroll to root node (centered horizontally, top vertically)
   const centerOnRoot = useCallback(() => {
-    setZoomScale(1);
+    setZoomScale(0.1);
     requestAnimationFrame(() => {
       const container = scrollContainerRef.current;
       const content = vtTreeContentRef.current;
@@ -798,6 +811,27 @@ export default function InteractiveTree() {
   }, []);
 
   const navigate = useNavigate();
+
+  // Wipe persisted tree state on unmount so that clicking the sidebar tree link
+  // always lands at root, regardless of which page the user is coming from.
+  useEffect(() => {
+    return () => {
+      localStorage.removeItem('vt_tree_focused_node');
+      localStorage.removeItem('vt_tree_zoom');
+    };
+  }, []);
+
+  // When the sidebar tree link is clicked while the tree is already mounted,
+  // reset state and scroll back to root immediately.
+  useEffect(() => {
+    const handleReset = () => {
+      setSelectedNodeId(null);
+      setSearchParams(new URLSearchParams());
+      centerOnRoot();
+    };
+    window.addEventListener('vt-reset-tree', handleReset);
+    return () => window.removeEventListener('vt-reset-tree', handleReset);
+  }, [centerOnRoot, setSearchParams]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -990,6 +1024,8 @@ export default function InteractiveTree() {
     return `${prefix} ${displayName}`;
   }, [vtRootsToRender]);
 
+  const exportTitle = pageTitle;
+
   const vtToggleChildren = useCallback((id: string) => {
     setExpanded(p => ({ ...p, [id]: !p[id] }));
     scrollToRoot();
@@ -1100,14 +1136,13 @@ export default function InteractiveTree() {
     setAddFatherCtx(null);
   }, []);
 
-  const downloadVTree = useCallback(async (format: 'png' | 'pdf-a3' | 'pdf-a4') => {
+  const downloadVTree = useCallback(async (format: 'jpg' | 'pdf', orientation: 'portrait' | 'landscape') => {
     if (vtRootsToRender.length === 0) {
       alert('لا توجد بيانات للتصدير');
       return;
     }
 
     setIsExporting(true);
-    setShowDownloadMenu(false);
 
     try {
       await document.fonts.ready;
@@ -1137,7 +1172,7 @@ export default function InteractiveTree() {
       const H_GAP = C.hGap;
       const V_GAP = C.vGap;
       const PAD = 90;          // per-page padding (inside border)
-      const TITLE_H = (currentTitle ? 160 : 0) + (C.showBismillah ? 80 : 0);
+      const TITLE_H = 160 + (C.showBismillah ? 80 : 0);
 
       const nodeW = (n: VHierarchyNode) => n.type === 'individual' ? IND_W : HIER_W;
       const nodeH = (n: VHierarchyNode) => n.type === 'individual' ? IND_H : HIER_H;
@@ -1217,14 +1252,6 @@ export default function InteractiveTree() {
           img.src = svgDataUrl;
         });
       }
-
-      // ── Canvas factory ────────────────────────────────────────────────────
-      const makeCanvas = (w: number, h: number) => {
-        const c = document.createElement('canvas');
-        c.width = Math.round(w * SCALE); c.height = Math.round(h * SCALE);
-        const cx = c.getContext('2d')!; cx.scale(SCALE, SCALE);
-        return { c, cx };
-      };
 
       // ── Background — identical to live view ───────────────────────────────
       const drawBg = (ctx: CanvasRenderingContext2D, W: number, H: number) => {
@@ -1592,7 +1619,7 @@ export default function InteractiveTree() {
 
       // ── Export ────────────────────────────────────────────────────────────
       const dateStr = new Date().toISOString().split('T')[0];
-      const slug = (currentTitle || 'family-tree').replace(/\s+/g, '-');
+      const slug = (exportTitle || 'family-tree').replace(/\s+/g, '-');
       const filename = `${slug}-${dateStr}`;
       const drawTitle = (ctx: CanvasRenderingContext2D, W: number, baseY: number) => {
         ctx.save(); let y = baseY;
@@ -1609,107 +1636,80 @@ export default function InteractiveTree() {
           ctx.globalAlpha = 1;
           y += 80;
         }
-        if (currentTitle) {
-          ctx.font = `bold 64px ${nameFont}`; ctx.fillStyle = '#432818';
-          ctx.textAlign = 'center'; ctx.direction = 'rtl';
-          ctx.fillText(currentTitle, W / 2, y + 72);
-          ctx.fillStyle = C.accentColor; ctx.globalAlpha = 0.55;
-          ctx.fillRect(W / 2 - 240, y + 92, 480, 5);
-          ctx.globalAlpha = 1;
-        }
+        const titleText = exportTitle || 'شجرة العائلة';
+        ctx.font = `bold 64px ${nameFont}`; ctx.fillStyle = '#432818';
+        ctx.textAlign = 'center'; ctx.direction = 'rtl';
+        ctx.fillText(titleText, W / 2, y + 72);
+        ctx.fillStyle = C.accentColor; ctx.globalAlpha = 0.55;
+        ctx.fillRect(W / 2 - 240, y + 92, 480, 5);
+        ctx.globalAlpha = 1;
         ctx.restore();
       };
 
-      // ── Auto-tiled multi-page export (handles any tree size) ─────────────────
-      // Reduce pixel scale for very wide trees so canvas stays within browser limits
-      const exportScale = Math.round(canvasW * 2) <= 14000 ? 2 : 1;
-      const makeExportCanvas = (w: number, h: number) => {
-        const c = document.createElement('canvas');
-        c.width = Math.round(w * exportScale); c.height = Math.round(h * exportScale);
-        const ctx = c.getContext('2d')!; ctx.scale(exportScale, exportScale);
-        return { c, ctx };
-      };
-
-      // Maximum logical content height per slice so actual pixels stay under ~90 M
-      const maxLogicalSliceH = Math.floor(90_000_000 / Math.round(canvasW * exportScale) / exportScale);
-      // Content per page: subtract padding + title row (title only on first page, use its height as reserve)
-      const PAGE_CONTENT_H = Math.max(1400, maxLogicalSliceH - PAD * 2 - TITLE_H);
-
-      // Build slice list — each entry is the layout-Y range shown on that output page
-      const sliceRanges: { top: number; bot: number }[] = [];
-      for (let top = 0; top < totalH; top += PAGE_CONTENT_H) {
-        sliceRanges.push({ top, bot: Math.min(totalH, top + PAGE_CONTENT_H) });
-      }
-      const totalPages = sliceRanges.length;
-
-      // Render one page slice to its own canvas
-      const renderSlice = (pi: number): HTMLCanvasElement => {
-        const { top, bot } = sliceRanges[pi];
-        const isFirst = pi === 0;
-        const titleH = isFirst ? TITLE_H : 0;
-        const canvasH = (bot - top) + PAD * 2 + titleH;
-        const { c, ctx } = makeExportCanvas(canvasW, canvasH);
-        drawBg(ctx, canvasW, canvasH);
-        drawBorder(ctx, canvasW, canvasH, pi + 1, totalPages);
-        if (isFirst) {
-          drawTitle(ctx, canvasW, PAD);
-        } else {
-          // Continuation header: show tree title as a small banner
-          ctx.save();
-          ctx.font = `bold 22px ${nameFont}`; ctx.fillStyle = C.accentColor;
-          ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.globalAlpha = 0.75;
-          ctx.fillText(currentTitle || 'شجرة العائلة', canvasW / 2, PAD * 0.65);
-          ctx.restore();
-        }
-        // OY: shift tree so layout Y=top maps to canvas Y=(PAD+titleH)
-        renderTree(ctx, PAD, PAD + titleH - top, -Infinity, Infinity);
-        return c;
-      };
-
-      if (format === 'png') {
-        // Download each slice as a separate numbered JPEG
-        for (let pi = 0; pi < totalPages; pi++) {
-          const c = renderSlice(pi);
-          const MAX_BYTES = 4 * 1024 * 1024;
-          let quality = 0.92;
-          let dataUrl = c.toDataURL('image/jpeg', quality);
-          if (!dataUrl || dataUrl.length < 200 || dataUrl === 'data:,') continue;
-          while (dataUrl.length * 0.75 > MAX_BYTES && quality > 0.30) {
-            quality = Math.max(0.30, quality - 0.08);
-            dataUrl = c.toDataURL('image/jpeg', quality);
+      // ── Single-page auto-fit export ───────────────────────────────────────
+      // Try A4 → A3 → A2; pick the smallest page where the tree fits at fitScale ≥ 0.25
+      const MM = 10; // logical px per mm (≈ 254 DPI at exportScale 2)
+      const { pageMmW, pageMmH, pageW, pageH, fitScale } = (() => {
+        const formats = [
+          { shortW: 210, shortH: 297 },   // A4
+          { shortW: 297, shortH: 420 },   // A3
+          { shortW: 420, shortH: 594 },   // A2
+        ];
+        for (let fi = 0; fi < formats.length; fi++) {
+          const fmt = formats[fi];
+          const mmW = orientation === 'landscape' ? fmt.shortH : fmt.shortW;
+          const mmH = orientation === 'landscape' ? fmt.shortW : fmt.shortH;
+          const pW = mmW * MM; const pH = mmH * MM;
+          const sc = Math.min(
+            (pW - PAD * 2) / Math.max(totalW, 1),
+            (pH - PAD * 2 - TITLE_H) / Math.max(totalH, 1),
+          );
+          if (sc >= 0.25 || fi === formats.length - 1) {
+            return { pageMmW: mmW, pageMmH: mmH, pageW: pW, pageH: pH, fitScale: sc };
           }
-          const suffix = totalPages > 1 ? `-p${pi + 1}of${totalPages}` : '';
-          const a = document.createElement('a');
-          a.href = dataUrl; a.download = `${filename}${suffix}.jpg`;
-          document.body.appendChild(a); a.click(); document.body.removeChild(a);
-          // Small delay between downloads so the browser does not suppress them
-          if (pi < totalPages - 1) await new Promise(r => setTimeout(r, 500));
         }
-      } else {
-        // Multi-page PDF — A3 landscape or A4 portrait
-        const isA4 = format === 'pdf-a4';
-        const PAGE_W_MM = isA4 ? 210 : 420;
-        const PAGE_H_MM = isA4 ? 297 : 297;
-        const orientation = isA4 ? 'portrait' : 'landscape';
-        const pageFormat = isA4 ? 'a4' : 'a3';
-        const pdf = new jsPDF({ orientation, unit: 'mm', format: pageFormat });
+        return { pageMmW: 420, pageMmH: 594, pageW: 4200, pageH: 5940, fitScale: 0.1 };
+      })();
 
-        for (let pi = 0; pi < totalPages; pi++) {
-          const c = renderSlice(pi);
-          const dataUrl = c.toDataURL('image/jpeg', 0.93);
-          if (!dataUrl || dataUrl.length < 200 || dataUrl === 'data:,') continue;
-          if (pi > 0) pdf.addPage(pageFormat, orientation);
-          // Scale slice to fill the page while preserving aspect ratio
-          const sliceAspect = c.width / c.height;
-          const pageAspect = PAGE_W_MM / PAGE_H_MM;
-          let imgW = PAGE_W_MM, imgH = PAGE_H_MM;
-          if (sliceAspect > pageAspect) { imgH = PAGE_W_MM / sliceAspect; }
-          else { imgW = PAGE_H_MM * sliceAspect; }
-          const offX = (PAGE_W_MM - imgW) / 2;
-          const offY = (PAGE_H_MM - imgH) / 2;
-          pdf.addImage(dataUrl, 'JPEG', offX, offY, imgW, imgH);
+      // Physical pixel density — keep canvas under ~60 MP
+      const exportScale = (pageW * pageH * 4) <= 60_000_000 ? 2 : 1;
+
+      // Build the single output canvas
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = Math.round(pageW * exportScale);
+      exportCanvas.height = Math.round(pageH * exportScale);
+      const exportCtx = exportCanvas.getContext('2d')!;
+      exportCtx.scale(exportScale, exportScale);
+
+      drawBg(exportCtx, pageW, pageH);
+      drawBorder(exportCtx, pageW, pageH, 1, 1);
+      drawTitle(exportCtx, pageW, PAD);
+
+      // Scale and center the full tree within the content area
+      const contentW = pageW - PAD * 2;
+      const contentH = pageH - PAD * 2 - TITLE_H;
+      const treeOX = (PAD + (contentW - totalW * fitScale) / 2) / fitScale;
+      const treeOY = (PAD + TITLE_H + (contentH - totalH * fitScale) / 2) / fitScale;
+      exportCtx.save();
+      exportCtx.scale(fitScale, fitScale);
+      renderTree(exportCtx, treeOX, treeOY, -Infinity, Infinity);
+      exportCtx.restore();
+
+      if (format === 'jpg') {
+        let quality = 0.92;
+        let dataUrl = exportCanvas.toDataURL('image/jpeg', quality);
+        while (dataUrl.length * 0.75 > 8 * 1024 * 1024 && quality > 0.30) {
+          quality = Math.max(0.30, quality - 0.08);
+          dataUrl = exportCanvas.toDataURL('image/jpeg', quality);
         }
-        pdf.save(`${filename}-${isA4 ? 'A4' : 'A3'}.pdf`);
+        const a = document.createElement('a');
+        a.href = dataUrl; a.download = `${filename}.jpg`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      } else {
+        const pdf = new jsPDF({ orientation, unit: 'mm', format: [pageMmW, pageMmH] });
+        const dataUrl = exportCanvas.toDataURL('image/jpeg', 0.93);
+        pdf.addImage(dataUrl, 'JPEG', 0, 0, pageMmW, pageMmH);
+        pdf.save(`${filename}-${orientation === 'landscape' ? 'أفقي' : 'عمودي'}.pdf`);
       }
 
     } catch (err) {
@@ -1718,7 +1718,7 @@ export default function InteractiveTree() {
     } finally {
       setIsExporting(false);
     }
-  }, [vtRootsToRender, currentTitle, expanded, customization]);
+  }, [vtRootsToRender, pageTitle, expanded, customization]);
 
   const stats = useMemo(() => {
     const counts = { doctors: 0, engineers: 0, grads: 0, uni: 0, high: 0, illiterate: 0 };
@@ -1801,9 +1801,12 @@ export default function InteractiveTree() {
     }
   }, []);
 
-  // Once tree data is rendered, restore the saved scroll position
+  // Once tree data is rendered, restore a saved scroll position or center on root for
+  // the first time (covers the "arriving from another page" case where centerOnRoot
+  // couldn't run before data was available).
   useEffect(() => {
-    if (vtRootsToRender.length > 0 && savedTreeScroll.current) {
+    if (vtRootsToRender.length === 0) return;
+    if (savedTreeScroll.current) {
       const { left, top } = savedTreeScroll.current;
       savedTreeScroll.current = null;
       requestAnimationFrame(() => {
@@ -1812,8 +1815,11 @@ export default function InteractiveTree() {
           if (container) container.scrollTo({ top, left, behavior: 'instant' });
         });
       });
+    } else if (!hasInitialCentered.current) {
+      hasInitialCentered.current = true;
+      centerOnRoot();
     }
-  }, [vtRootsToRender]);
+  }, [vtRootsToRender, centerOnRoot]);
 
   return (
     <div className="flex flex-col gap-6 min-h-screen" dir="rtl">
@@ -1995,6 +2001,14 @@ export default function InteractiveTree() {
                 className="w-9 h-9 flex items-center justify-center rounded-xl text-[#171717] font-black text-lg hover:bg-white active:scale-95 transition-all"
               ><Plus size={16} /></button>
               <button
+                onClick={() => setZoomScale(1)}
+                title="إعادة الحجم الأصلي — اضغط للرجوع إلى 100%"
+                className="min-w-[3rem] h-7 px-1 flex items-center justify-center rounded-lg text-[10px] font-black hover:bg-white active:scale-95 transition-all tabular-nums"
+                style={{ color: Math.abs(zoomScale - 1) < 0.01 ? '#b8860b' : '#171717' }}
+              >
+                {Math.round(zoomScale * 100)}%
+              </button>
+              <button
                 onClick={() => setZoomScale(s => Math.max(0.08, +(s / 1.12).toFixed(3)))}
                 title="تصغير"
                 className="w-9 h-9 flex items-center justify-center rounded-xl text-[#171717] font-black text-lg hover:bg-white active:scale-95 transition-all"
@@ -2021,37 +2035,12 @@ export default function InteractiveTree() {
             </button>
             <div className="relative">
               <button
-                onClick={() => setShowDownloadMenu(!showDownloadMenu)}
-                className="flex items-center gap-2 px-6 py-2.5 bg-[#b8860b] text-white rounded-2xl font-black shadow-xl hover:bg-[#9a720a] transition-all"
+                onClick={() => setShowExportModal(true)}
+                className="flex items-center gap-2 px-6 py-2.5 bg-[#b8860b] text-white rounded-2xl font-black shadow-xl hover:bg-[#9a720a] transition-all active:scale-[0.97]"
               >
                 <Download size={18} />
                 تحميل الشجرة
               </button>
-              <AnimatePresence>
-                {showDownloadMenu && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
-                    className="absolute top-full mt-2 left-0 w-64 bg-white rounded-2xl border border-[#f5f5f5] overflow-hidden z-[70]" style={{ boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}
-                  >
-                    <div className="px-5 py-2 bg-[#fafafa] border-b border-[#f5f5f5]">
-                      <p className="text-[10px] font-black text-[#a3a3a3] uppercase">تحميل كصورة</p>
-                    </div>
-                    <button onClick={() => downloadVTree('png')} className="w-full px-5 py-3 text-sm font-bold text-right hover:bg-[#fafafa] flex items-center gap-3 border-b border-[#fafafa]">
-                      <FileImage size={16} className="text-[#3b82f6]" /> صورة JPEG (متعددة الصفحات تلقائياً)
-                    </button>
-
-                    <div className="px-5 py-2 bg-[#fafafa] border-b border-[#f5f5f5] border-t">
-                      <p className="text-[10px] font-black text-[#a3a3a3] uppercase">تحميل كـ PDF</p>
-                    </div>
-                    <button onClick={() => downloadVTree('pdf-a3')} className="w-full px-5 py-3 text-sm font-bold text-right hover:bg-[#fafafa] flex items-center gap-3 border-b border-[#fafafa]">
-                      <FileText size={16} className="text-[#ef4444]" /> PDF أفقي — A3
-                    </button>
-                    <button onClick={() => downloadVTree('pdf-a4')} className="w-full px-5 py-3 text-sm font-bold text-right hover:bg-[#fafafa] flex items-center gap-3">
-                      <FileText size={16} className="text-[#f97316]" /> PDF عمودي — A4
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
           </div>
         </div>
@@ -2525,18 +2514,19 @@ export default function InteractiveTree() {
           const typeLabel = n.type === 'tribe' ? 'قبيلة' : n.type === 'clan' ? 'عشيرة' : n.type === 'branch' ? 'فخذ' : n.type === 'family' ? 'أسرة' : d?.gender === 'female' ? 'عضوة' : 'عضو';
           const bioText = isInd ? (d?.bio || d?.notes) : (d?.description || d?.about);
           const indFields = isInd ? [
-            { label: 'تاريخ الميلاد',     value: d?.dateOfBirth },
             { label: 'تاريخ الوفاة',      value: d?.dateOfDeath },
             { label: 'المستوى التعليمي',  value: d?.educationLevel },
-            { label: 'المهنة',            value: d?.profession },
             { label: 'مكان الإقامة',      value: d?.residence },
             { label: 'الجنسية',           value: d?.nationality },
           ].filter(f => f.value) : [];
           const hierFields = !isInd ? [
-            { label: 'تاريخ التأسيس', value: d?.foundedYear || d?.establishedYear },
             { label: 'الموقع / المنطقة', value: d?.location || d?.region },
             { label: 'عدد الأعضاء',   value: d?.memberCount != null ? String(d.memberCount) : undefined },
           ].filter(f => f.value) : [];
+          const birthValue  = isInd ? d?.dateOfBirth : (d?.foundedYear || d?.establishedYear);
+          const birthLabel  = isInd ? 'مواليده' : 'تأسس عام';
+          const profValue   = isInd ? d?.profession : (d?.sheikhName || d?.leaderName);
+          const profLabel   = isInd ? 'مهنته' : 'الشيخ / الزعيم';
           const allFields = isInd ? indFields : hierFields;
           return (
             <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
@@ -2606,6 +2596,24 @@ export default function InteractiveTree() {
                       </div>
                     )}
 
+                    {/* Birth + Profession dedicated strip */}
+                    {(birthValue || profValue) && (
+                      <div className="grid grid-cols-2 gap-2">
+                        {birthValue && (
+                          <div className="rounded-2xl p-3.5" style={{ background: `${accent}12`, border: `1px solid ${accent}28` }}>
+                            <p className="text-[9px] font-black uppercase tracking-widest mb-1" style={{ color: accent }}>{birthLabel}</p>
+                            <p className="text-sm font-bold text-neutral-800 leading-snug">{birthValue}</p>
+                          </div>
+                        )}
+                        {profValue && (
+                          <div className="rounded-2xl p-3.5" style={{ background: `${accent}12`, border: `1px solid ${accent}28` }}>
+                            <p className="text-[9px] font-black uppercase tracking-widest mb-1" style={{ color: accent }}>{profLabel}</p>
+                            <p className="text-sm font-bold text-neutral-800 leading-snug">{profValue}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     {/* Life overview / entity description */}
                     {bioText && (
                       <div className="rounded-2xl p-4" style={{ background: `${accent}14`, border: `1px solid ${accent}30` }}>
@@ -2637,13 +2645,15 @@ export default function InteractiveTree() {
 
                     {/* Actions */}
                     <div className="flex flex-col gap-2.5">
-                      {isInd && (
-                        <button onClick={() => { setActiveTooltipNode(null); navigate(`/member-profile/${n.id}`); }}
-                          className="w-full py-3 rounded-2xl font-black text-sm text-white flex items-center justify-center gap-2 transition-all hover:opacity-90 active:scale-[0.98]"
-                          style={{ background: gradient }}>
-                          <User size={16} /> الملف الكامل
-                        </button>
-                      )}
+                      <button onClick={() => {
+                          saveScrollState();
+                          setActiveTooltipNode(null);
+                          navigate(isInd ? `/member-profile/${n.id}` : `/hierarchy/${n.type}/${n.id}`);
+                        }}
+                        className="w-full py-3 rounded-2xl font-black text-sm text-white flex items-center justify-center gap-2 transition-all hover:opacity-90 active:scale-[0.98]"
+                        style={{ background: gradient }}>
+                        <User size={16} /> الملف الكامل
+                      </button>
                       {vtRootsToRender.some(r => r.id === n.id) && (
                         <button onClick={() => {
                           setActiveTooltipNode(null);
@@ -2861,6 +2871,114 @@ export default function InteractiveTree() {
             </div>
           );
         })()}
+      </AnimatePresence>
+
+      {/* ── Export options modal ──────────────────────────────────────────── */}
+      <AnimatePresence>
+        {showExportModal && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowExportModal(false)}>
+            <motion.div
+              initial={{ opacity: 0, scale: 0.93, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.93, y: 20 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className="bg-white w-full max-w-sm rounded-3xl overflow-hidden"
+              style={{ boxShadow: '0 32px 64px -12px rgba(0,0,0,0.4)' }}
+              dir="rtl" onClick={e => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between px-6 pt-5 pb-4" style={{ background: '#1a2332' }}>
+                <div className="flex items-center gap-2">
+                  <Download size={15} style={{ color: '#b8860b' }} />
+                  <span className="text-white font-black text-sm">تصدير الشجرة</span>
+                </div>
+                <button onClick={() => setShowExportModal(false)}
+                  className="w-7 h-7 flex items-center justify-center rounded-full transition-all"
+                  style={{ background: 'rgba(255,255,255,0.12)' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.22)')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')}>
+                  <X size={14} className="text-white" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-5">
+                {/* Tree title preview */}
+                <div className="rounded-2xl p-3.5 border" style={{ background: '#fdf6e3', borderColor: 'rgba(184,134,11,0.25)' }}>
+                  <p className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">عنوان الشجرة — يظهر في كل صفحة</p>
+                  <p className="text-sm font-black text-[#432818] font-amiri">{exportTitle || 'شجرة العائلة'}</p>
+                </div>
+
+                {/* Format */}
+                <div>
+                  <p className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-2.5">صيغة التصدير</p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {([['jpg', 'صورة JPEG', '#3b82f6'] as const, ['pdf', 'PDF', '#ef4444'] as const]).map(([fmt, label, color]) => (
+                      <button key={fmt} onClick={() => setExportFormat(fmt)}
+                        className="p-3.5 rounded-2xl border-2 font-black text-sm flex flex-col items-center gap-2 transition-all"
+                        style={{
+                          borderColor: exportFormat === fmt ? color : '#e5e5e5',
+                          background: exportFormat === fmt ? `${color}12` : '#fafafa',
+                          color: exportFormat === fmt ? color : '#737373',
+                        }}>
+                        {fmt === 'jpg' ? <FileImage size={20} /> : <FileText size={20} />}
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Orientation */}
+                <div>
+                  <p className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-2.5">اتجاه الصفحة</p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button onClick={() => setExportOrientation('portrait')}
+                      className="p-3.5 rounded-2xl border-2 font-black text-sm flex flex-col items-center gap-2 transition-all"
+                      style={{
+                        borderColor: exportOrientation === 'portrait' ? '#b8860b' : '#e5e5e5',
+                        background: exportOrientation === 'portrait' ? '#fdf6e3' : '#fafafa',
+                        color: exportOrientation === 'portrait' ? '#432818' : '#737373',
+                      }}>
+                      {/* Portrait page icon */}
+                      <svg width="20" height="26" viewBox="0 0 20 26" fill="none">
+                        <rect x="1" y="1" width="18" height="24" rx="2" stroke="currentColor" strokeWidth="2"/>
+                        <line x1="5" y1="8" x2="15" y2="8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                        <line x1="5" y1="12" x2="15" y2="12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                        <line x1="5" y1="16" x2="11" y2="16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                      </svg>
+                      عمودي
+                    </button>
+                    <button onClick={() => setExportOrientation('landscape')}
+                      className="p-3.5 rounded-2xl border-2 font-black text-sm flex flex-col items-center gap-2 transition-all"
+                      style={{
+                        borderColor: exportOrientation === 'landscape' ? '#b8860b' : '#e5e5e5',
+                        background: exportOrientation === 'landscape' ? '#fdf6e3' : '#fafafa',
+                        color: exportOrientation === 'landscape' ? '#432818' : '#737373',
+                      }}>
+                      {/* Landscape page icon */}
+                      <svg width="26" height="20" viewBox="0 0 26 20" fill="none">
+                        <rect x="1" y="1" width="24" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
+                        <line x1="5" y1="6" x2="21" y2="6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                        <line x1="5" y1="10" x2="21" y2="10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                        <line x1="5" y1="14" x2="14" y2="14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                      </svg>
+                      أفقي
+                    </button>
+                  </div>
+                </div>
+
+                {/* Export button */}
+                <button
+                  onClick={() => { setShowExportModal(false); downloadVTree(exportFormat, exportOrientation); }}
+                  className="w-full py-3.5 rounded-2xl font-black text-sm text-white flex items-center justify-center gap-2 transition-all hover:opacity-90 active:scale-[0.98]"
+                  style={{ background: 'linear-gradient(135deg,#92400e,#b8860b)' }}>
+                  <Download size={16} />
+                  تحميل الشجرة
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
       </AnimatePresence>
 
       <AnimatePresence>
